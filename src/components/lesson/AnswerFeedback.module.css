@@ -96,21 +96,6 @@
   opacity: 0.85;
 }
 
-.reveal {
-  background: none;
-  border: none;
-  color: inherit;
-  opacity: 0.85;
-  text-decoration: underline;
-  cursor: pointer;
-  font-size: inherit;
-  margin-left: auto;
-}
-
-.reveal:hover {
-  opacity: 1;
-}
-
 .shake {
   animation: shake 0.4s ease-in-out;
 }

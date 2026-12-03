@@ -30,7 +30,7 @@ import { useHoldContentCache } from "./useContentCache";
 import type { Grader } from "../grader/types";
 import { mergeCardStates } from "../lib/cardStateStore";
 import { enqueueClaimed, releaseClaims, removeFromQueue } from "../lib/offlineQueue";
-import { checkAnswer, type SeparatorMarks } from "../domain/answerFeedback";
+import { checkAnswer, type AnswerVariant, type SeparatorMarks } from "../domain/answerFeedback";
 import { resolveExerciseType } from "../domain/exerciseResolution";
 import { isPlayable } from "../domain/recordings";
 import { loadGate, pinFirst } from "../domain/lessonPin";
@@ -59,6 +59,8 @@ export interface WalkthroughAnswerResult {
   submittedText: string;
   /** The grader's separator edits when a half-space or space was off but the answer was accepted — the review marks where (domain/typedAnswerMarks.ts). */
   separators?: SeparatorMarks | null;
+  /** The grader's nearest accepted answer to a wrong one, for the "Closest answer" reveal (domain/answerReveals.ts). */
+  closestAnswer?: AnswerVariant | null;
 }
 
 export interface SkillWalkthroughOptions {
@@ -160,7 +162,7 @@ export function useSkillWalkthrough(unitKey: string, skillKey: string, options: 
 
     if (rest.length === 0) void finish([...items, ...newItems]);
 
-    return { correct: feedback.verdict !== "incorrect", note: feedback.note, submittedText, separators: feedback.separators };
+    return { correct: feedback.verdict !== "incorrect", note: feedback.note, submittedText, separators: feedback.separators, closestAnswer: feedback.closest };
   }
 
   async function finish(finalItems: SubmittedItem[]) {

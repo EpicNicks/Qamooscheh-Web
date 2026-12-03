@@ -6,7 +6,7 @@ import { closestAnswerFirst } from "./answerFeedback";
 import { acceptedTileOrders, revealedTileOrder } from "./wordBankOrders";
 import type { AudioMap, ExerciseArtifact } from "../types/content";
 
-type VariantExercise = Pick<ExerciseArtifact, "type" | "tiles" | "answer" | "alternativeAnswers" | "answerAudio" | "answerVariantAudio">;
+export type VariantExercise = Pick<ExerciseArtifact, "type" | "tiles" | "answer" | "alternativeAnswers" | "answerAudio" | "answerVariantAudio">;
 
 export function isTokenized(exercise: Pick<ExerciseArtifact, "type">): boolean {
   return exercise.type === "word_bank" || exercise.type === "match";

@@ -331,7 +331,7 @@ export function SavedPracticePage() {
       ),
     ];
     setAnswers(nextAnswers);
-    confirmation.record(item, { correct, note: feedback.note, submittedText, verdict: feedback.verdict, usedHint, xp: feedback.xp, xpNote: feedback.xpNote, separators: feedback.separators });
+    confirmation.record(item, { correct, note: feedback.note, submittedText, verdict: feedback.verdict, usedHint, xp: feedback.xp, xpNote: feedback.xpNote, separators: feedback.separators, closestAnswer: feedback.closest });
     advance(nextAnswers, cards, needsRetype(item.renderType, correct));
   }
 

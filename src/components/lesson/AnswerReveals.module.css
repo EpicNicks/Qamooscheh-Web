@@ -1,0 +1,62 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The icon buttons in one row, wrapping on a narrow screen. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Outlined pills, quieter than the feedback box above them. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.button:hover,
+.button[aria-expanded="true"] {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+/* One revealed answer, captioned with which one it is. */
+.revealed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+/* The revealed answer's label, small above it. */
+.heading {
+  margin: 0;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.line > p {
+  margin: 0;
+}
+
+.text {
+  display: block;
+  font-weight: 700;
+}

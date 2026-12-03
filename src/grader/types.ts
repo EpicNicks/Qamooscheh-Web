@@ -46,6 +46,10 @@ export interface GraderResponse {
   xpReasons?: string[] | null;
   /** The English line for each `xpReasons` code, same order and length; absent from builds older than the one that added it. */
   xpLines?: string[] | null;
+  /** Incorrect only (issue #167): the accepted answer variant nearest the submission, for the "Closest answer" reveal. Advisory, never a verdict; absent otherwise, alongside `error`, and from older builds. */
+  closestAnswer?: string | null;
+  /** `closestAnswer`'s answer-variant index (word_bank/match: 0 = `acceptedAnswers` joined, i = `alternativeAnswers[i - 1]`; otherwise `acceptedAnswers[i]`) — the index `answerVariantAudio` uses. */
+  closestAnswerIndex?: number | null;
 }
 
 /** The loaded grader: the `grader` object main.mjs of the browser build exports. */

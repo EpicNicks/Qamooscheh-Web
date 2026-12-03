@@ -33,6 +33,14 @@ export interface AnswerFeedback {
   xpNote: string | null;
   /** The grader's separator edits for an accepted answer whose half-spaces or spaces were off; null otherwise. */
   separators: SeparatorMarks | null;
+  /** The grader's nearest accepted answer to a wrong one, for the "Closest answer" reveal (domain/answerReveals.ts); null for a right answer, without a grader, or from a grader build that predates it. */
+  closest: AnswerVariant | null;
+}
+
+/** One accepted answer variant: its index in the backend's variant order (word_bank/match: 0 = `answer` joined, i = `alternativeAnswers[i - 1]`; otherwise `answer[i]`) and its display text. */
+export interface AnswerVariant {
+  index: number;
+  text: string;
 }
 
 /** What the answer's XP depends on besides its verdict (API_SPEC.md §2.3 point 8). Omitted: a first attempt without a hint. */
@@ -119,6 +127,12 @@ function describeSeparatorEdit(matchedAnswer: string, { kind, index, length }: S
   return next ? `${SEPARATOR_PHRASE[kind]} before ${isolate(next)}` : SEPARATOR_PHRASE[kind];
 }
 
+/** The grader's closestAnswer/closestAnswerIndex for a wrong answer, when it sent both (API_SPEC.md §7, "Closest answer"). */
+function closestOf(response: GraderResponse, verdict: AnswerVerdict): AnswerVariant | null {
+  if (verdict !== "incorrect" || typeof response.closestAnswer !== "string" || typeof response.closestAnswerIndex !== "number") return null;
+  return { index: response.closestAnswerIndex, text: response.closestAnswer };
+}
+
 function verdictOf(response: GraderResponse): AnswerVerdict {
   return response.verdict === "Correct" ? "correct" : response.verdict === "AcceptedWithCorrection" ? "accepted_with_correction" : "incorrect";
 }
@@ -157,24 +171,25 @@ export function checkAnswer(
     if (grader) console.warn("The grader couldn't interpret an answer; falling back to an exact match", response?.error);
     // Selection-based `answer`s are tiles (see graderRequest), so the plain check needs them joined.
     const accepted = selection ? acceptedTileOrders(exercise).map((order) => order.join(" ")) : exercise.answer;
-    return { verdict: looksCorrect(submittedText, accepted) ? "correct" : "incorrect", note: null, xp: 0, xpNote: null, separators: null };
+    return { verdict: looksCorrect(submittedText, accepted) ? "correct" : "incorrect", note: null, xp: 0, xpNote: null, separators: null, closest: null };
   }
 
   const verdict = verdictOf(response);
   const xp = response.xp ?? 0;
   const xpNote = explainXp(xp, response.xpBase, response.xpReasons, response.xpLines);
+  const closest = closestOf(response, verdict);
   // Selection-based: a typo is structurally impossible either way, and there is nothing typed to describe.
-  if (selection) return { verdict, note: null, xp, xpNote, separators: null };
+  if (selection) return { verdict, note: null, xp, xpNote, separators: null, closest };
 
   // An incorrect typed answer gets no note: a separator difference alone is
   // accepted with correction by the grader, so a wrong answer is wrong for
   // more than its spacing.
-  if (verdict === "incorrect") return { verdict, note: null, xp, xpNote, separators: null };
+  if (verdict === "incorrect") return { verdict, note: null, xp, xpNote, separators: null, closest };
   const romanized = exercise.scriptMode === "romanized";
   const spacingMatters = isPersian(courseCode) && !romanized;
   const edits = response.separatorEdits ?? [];
   const separators = spacingMatters && response.matchedAnswer && edits.length > 0 ? { matchedAnswer: response.matchedAnswer, edits } : null;
-  return { verdict, note: describeReasons(response, submittedText, romanized, spacingMatters), xp, xpNote, separators };
+  return { verdict, note: describeReasons(response, submittedText, romanized, spacingMatters), xp, xpNote, separators, closest: null };
 }
 
 /**

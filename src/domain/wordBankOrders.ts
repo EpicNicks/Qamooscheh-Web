@@ -108,7 +108,7 @@ export function alignTiles(submitted: string[], answer: string[]): AlignmentStep
 }
 
 export interface ClosestTileOrder {
-  /** The correct order the submission is closest to — what "Reveal Answer" shows. */
+  /** The correct order the submission is closest to — what the "Closest answer" reveal shows (without the grader's own pick). */
   order: string[];
   /** Each submitted tile graded against `order`. */
   marks: TileMark[];

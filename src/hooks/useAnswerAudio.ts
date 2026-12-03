@@ -13,6 +13,8 @@ import type { ExerciseArtifact } from "../types/content";
 import type { ExerciseType } from "../domain/enums";
 import { playSound, soundLength } from "../domain/sfx";
 import { shownAnswerVariant, variantAudio } from "../domain/answerVariants";
+import { closestAnswer } from "../domain/answerReveals";
+import type { AnswerVariant } from "../domain/answerFeedback";
 
 /**
  * The answer's playback control, or null when there's nothing to play: no
@@ -28,6 +30,10 @@ import { shownAnswerVariant, variantAudio } from "../domain/answerVariants";
  * Each review also gets its right/wrong sound first (domain/sfx.ts, issue
  * #32) when localAppPrefs.soundEffects is on, and the answer is read once
  * that sound is over rather than on top of it.
+ *
+ * After a wrong answer the answer read is the closest one the Closest answer
+ * reveal leads with (domain/answerReveals.ts): `graderClosest` when the grader
+ * named one, otherwise the client's own closest pick.
  */
 export function useAnswerAudio(
   exercise: ExerciseArtifact | null,
@@ -36,13 +42,14 @@ export function useAnswerAudio(
   renderType: ExerciseType | null,
   correct: boolean,
   submittedText?: string,
+  graderClosest?: AnswerVariant | null,
 ): PhraseAudio | null {
   const [speakAnswers] = useLocalAppPref("speakAnswers", true);
   const [speakTiles] = useLocalAppPref("speakWordBankTiles", true);
   const [soundEffects] = useLocalAppPref("soundEffects", true);
   // The accepted answer the review shows (the closest to the submission), and
   // its own recording — answerAudio when that variant has none.
-  const shown = exercise ? shownAnswerVariant(exercise, submittedText) : null;
+  const shown = !exercise ? null : correct ? shownAnswerVariant(exercise, submittedText) : closestAnswer(exercise, submittedText, graderClosest);
   const text = shown?.text ?? "";
   const courseLang = getLanguageInfo(courseCode)?.speechLang ?? null;
   const inCourseLanguage = !!text && !!courseLang && getSpeechLang(courseCode, text) === courseLang;

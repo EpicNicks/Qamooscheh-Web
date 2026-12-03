@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { XpBurst } from "./XpBurst";
 import { ReportIssue } from "./ReportIssue";
 import type { ExerciseReportContext } from "../../domain/exerciseReport";
 import { AnnotatedText } from "./AnnotatedText";
 import { SentenceRomanization } from "./SentenceRomanization";
 import { PlayAudioButton } from "./PlayAudioButton";
+import { AnswerReveals } from "./AnswerReveals";
+import { revealPanelId, type AnswerReveal, type AnswerRevealKind } from "../../domain/answerReveals";
 import type { PhraseAudio } from "../../hooks/usePhraseAudio";
 import { stripReadingAids } from "../../domain/persian/normalize";
 import { displayDirection } from "../../domain/annotation";
@@ -19,7 +21,7 @@ export interface AnswerFeedbackProps {
   xp?: number;
   /** Why `xp` is lower than a full award (domain/xpReason.ts), shown under the verdict so a reduced amount never looks arbitrary. */
   xpNote?: string | null;
-  /** The accepted answer(s) — only ever read when `!correct`, to back "Reveal Answer?". The first is shown and the rest sit behind "Also accepted", so order them closest to the submission first and include every accepted one (domain/answerVariants.ts's revealedAnswers). Omit to hide that control (e.g. no exercise context available). */
+  /** The accepted answer(s) — only ever read when `!correct`, for what the "Closest answer" button opens. The first is shown and the rest sit behind "Also accepted", so put the closest answer first and include every accepted one (domain/answerReveals.ts's closestRevealList). Without it the closest reveal shows its own text alone. */
   answer?: string[];
   /** What the learner actually submitted, exactly as handed to the grader — shown as "Your answer" alongside the revealed correct answer, so a mismatched word-bank tile order (say) is visible rather than just "wrong". */
   submittedText?: string;
@@ -37,6 +39,10 @@ export interface AnswerFeedbackProps {
   reportContext?: ExerciseReportContext | null;
   /** Plays the correct answer (hooks/useAnswerAudio.ts) — omit or null to show no play button. */
   answerAudio?: PhraseAudio | null;
+  /** The Closest/Textbook/Informal answer buttons under the verdict (domain/answerReveals.ts's answerReveals) — omit or empty to show none. The closest answer opens in the feedback box, in place of "Not quite."; the others below the buttons. */
+  reveals?: readonly AnswerReveal[];
+  /** Plays a textbook or informal reveal's own recording when it's opened (hooks/useRevealAudio.ts). Opening the closest answer plays nothing: the play button already plays it. */
+  onReveal?: (reveal: AnswerReveal) => void;
 }
 
 /**
@@ -60,9 +66,24 @@ export function AnswerFeedback({
   registerNote,
   reportContext,
   answerAudio,
+  reveals = [],
+  onReveal,
 }: AnswerFeedbackProps) {
-  const [revealed, setRevealed] = useState(false);
-  const revealedLines = answer ?? [];
+  const [open, setOpen] = useState<ReadonlySet<AnswerRevealKind>>(new Set());
+  const idBase = useId();
+  const closestReveal = reveals.find((reveal) => reveal.kind === "closest");
+  const revealed = !correct && !!closestReveal && open.has("closest");
+  const revealedLines = answer && answer.length > 0 ? answer : closestReveal ? [closestReveal.text] : [];
+  const toggle = (reveal: AnswerReveal) => {
+    const next = new Set(open);
+    if (next.has(reveal.kind)) {
+      next.delete(reveal.kind);
+    } else {
+      next.add(reveal.kind);
+      if (reveal.kind !== "closest") onReveal?.(reveal);
+    }
+    setOpen(next);
+  };
   const revealedLine = (line: string) => (
     <li key={line} className={styles.revealedLine} dir={displayDirection(line, textSettings.display)}>
       <SentenceRomanization
@@ -76,6 +97,9 @@ export function AnswerFeedback({
         <AnnotatedText text={line} hintMap={hintMap} settings={textSettings} tags={tags} />
       </span>
     </li>
+  );
+  const extraReveals = (
+    <AnswerReveals reveals={reveals} open={open} onToggle={toggle} idBase={idBase} hintMap={hintMap} textSettings={textSettings} tags={tags} />
   );
 
   if (correct) {
@@ -99,6 +123,7 @@ export function AnswerFeedback({
             </span>
           )}
         </div>
+        {extraReveals}
       </div>
     );
   }
@@ -108,7 +133,7 @@ export function AnswerFeedback({
       {reportContext && <ReportIssue context={reportContext} stage="incorrect" />}
       <div className={`${styles.incorrect} ${styles.shake}`} role="status">
         {revealed ? (
-          <div className={styles.revealed}>
+          <div className={styles.revealed} id={revealPanelId(idBase, "closest")}>
             {revealedLines.length > 0 && (
               // One answer up front — the caller orders the closest to what
               // was typed first — and any others behind a disclosure, so a
@@ -134,11 +159,6 @@ export function AnswerFeedback({
           <>
             <span className={styles.verdict}>Not quite.</span>
             {note && <span className={styles.note}>{note}</span>}
-            {answer && answer.length > 0 && (
-              <button type="button" className={styles.reveal} onClick={() => setRevealed(true)}>
-                Reveal Answer?
-              </button>
-            )}
           </>
         )}
         {answerAudio && (
@@ -147,6 +167,7 @@ export function AnswerFeedback({
           </span>
         )}
       </div>
+      {extraReveals}
     </div>
   );
 }
