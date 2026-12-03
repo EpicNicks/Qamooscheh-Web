@@ -10,7 +10,8 @@ import { ExerciseRenderer } from "./ExerciseRenderer";
 import { SessionProgressBar } from "./SessionProgressBar";
 import { AnswerFeedback } from "./AnswerFeedback";
 import { ReportIssue } from "./ReportIssue";
-import { revealedAnswers } from "../../domain/answerVariants";
+import { answerReveals, closestRevealList } from "../../domain/answerReveals";
+import { useRevealAudio } from "../../hooks/useRevealAudio";
 import { AnnotatedText } from "./AnnotatedText";
 import { SentenceRomanization } from "./SentenceRomanization";
 import { SkipLessonModal } from "./SkipLessonModal";
@@ -68,6 +69,7 @@ export function StoryTranscript({
 
   const { answeredItem, feedback } = confirmation;
   const reportContext = useExerciseReportContext(answeredItem, feedback?.submittedText ?? null);
+  const playReveal = useRevealAudio(answeredItem?.exercise ?? null);
   // The line still being asked has nothing submitted to cite.
   const askingReportContext = useExerciseReportContext(answeredItem ? null : current, null);
   // Everything before this ordinal has been answered AND confirmed — the
@@ -177,7 +179,7 @@ export function StoryTranscript({
                   key={confirmation.submissionCount}
                   correct={feedback.correct}
                   note={feedback.note}
-                  answer={revealedAnswers(answeredItem.exercise, feedback.submittedText)}
+                  answer={closestRevealList(answeredItem.exercise, feedback.submittedText, feedback.closestAnswer)}
                   // A type-in or word-bank answer stays visible in the (red/green)
                   // exercise below, so the feedback box shows only the correct answer.
                   submittedText={answeredItem.renderType === "type_in" || answeredItem.renderType === "word_bank" ? undefined : feedback.submittedText}
@@ -189,6 +191,8 @@ export function StoryTranscript({
                   }}
                   tags={answeredItem.exercise.tags}
                   reportContext={reportContext}
+                  reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer)}
+                  onReveal={playReveal}
                 />
                 <ExerciseRenderer
                   exercise={answeredItem.exercise}

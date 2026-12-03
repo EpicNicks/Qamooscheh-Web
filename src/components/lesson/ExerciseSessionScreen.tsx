@@ -1,4 +1,4 @@
-import type { SeparatorMarks } from "../../domain/answerFeedback";
+import type { AnswerVariant, SeparatorMarks } from "../../domain/answerFeedback";
 // The screen a learner is actually looking at while working through a queue
 // of exercises, in both of its states:
 //
@@ -20,7 +20,8 @@ import { SessionProgressBar } from "./SessionProgressBar";
 import { AnswerFeedback } from "./AnswerFeedback";
 import { describeAnswerRegister } from "../../domain/answerRegister";
 import { ReportIssue } from "./ReportIssue";
-import { revealedAnswers } from "../../domain/answerVariants";
+import { answerReveals, closestRevealList } from "../../domain/answerReveals";
+import { useRevealAudio } from "../../hooks/useRevealAudio";
 import { needsRetype, retypeMatches } from "../../domain/retype";
 import { useGrader } from "../../grader/useGrader";
 import { SaveWordsRow } from "../vocabulary/SaveWordsRow";
@@ -59,6 +60,8 @@ export interface ExerciseSessionFeedback {
   submittedText: string;
   /** The grader's separator edits when a half-space or space was off but the answer was accepted — the review marks where (domain/typedAnswerMarks.ts). */
   separators?: SeparatorMarks | null;
+  /** The grader's nearest accepted answer to a wrong one, for the "Closest answer" reveal (domain/answerReveals.ts). */
+  closestAnswer?: AnswerVariant | null;
   /** Why the answer's XP is below the full award (domain/xpReason.ts), shown beside the XP. */
   xpNote?: string | null;
 }
@@ -125,8 +128,10 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
     confirmation.answeredItem?.renderType ?? null,
     confirmation.feedback?.correct ?? false,
     confirmation.feedback?.submittedText,
+    confirmation.feedback?.closestAnswer,
   );
   const reportContext = useExerciseReportContext(confirmation.answeredItem, confirmation.feedback?.submittedText ?? null);
+  const playReveal = useRevealAudio(confirmation.answeredItem?.exercise ?? null);
   // The exercise still being asked has nothing submitted to cite.
   const askingReportContext = useExerciseReportContext(current, null);
 
@@ -169,7 +174,7 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
               note={feedback.note}
               xp={feedbackXp?.(feedback)}
               xpNote={feedback.xpNote}
-              answer={revealedAnswers(answeredItem.exercise, feedback.submittedText)}
+              answer={closestRevealList(answeredItem.exercise, feedback.submittedText, feedback.closestAnswer)}
               // A type-in or word-bank answer stays visible in the (red/green)
               // exercise below, so the feedback box shows only the correct answer.
               submittedText={answeredItem.renderType === "type_in" || answeredItem.renderType === "listen_type" || answeredItem.renderType === "word_bank" ? undefined : feedback.submittedText}
@@ -182,6 +187,8 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
               tags={answeredItem.exercise.tags}
               registerNote={feedback.correct ? describeAnswerRegister(answeredItem.exercise, feedback.submittedText, courseHintMap) : null}
               reportContext={reportContext}
+              reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer)}
+              onReveal={playReveal}
             />
           </ExerciseVoiceScope.Provider>
           <SaveWordsRow tags={answeredItem.exercise.tags} />

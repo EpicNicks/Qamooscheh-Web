@@ -162,3 +162,30 @@ export function OpenInNewIcon({ size = "1em", className }: IconProps) {
     </svg>
   );
 }
+
+/** Material Icons "School" (a graduation cap) — reveals the textbook (formal) answer (AnswerReveals). */
+export function SchoolIcon({ size = "1em", className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true">
+      <path d="M5 13.18v4L12 21l7-3.82v-4L12 17zM12 3 1 9l11 6 9-4.91V17h2V9z" />
+    </svg>
+  );
+}
+
+/** Material Icons "Forum" (two speech bubbles) — reveals the informal (everyday speech) answer (AnswerReveals). */
+export function ForumIcon({ size = "1em", className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true">
+      <path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1m-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1" />
+    </svg>
+  );
+}
+
+/** Material Icons "Adjust" (a target) — reveals the accepted answer closest to a wrong one (AnswerReveals). */
+export function TargetIcon({ size = "1em", className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true">
+      <path d="M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10 10-4.49 10-10S17.51 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m3-8c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3" />
+    </svg>
+  );
+}

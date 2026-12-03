@@ -30,7 +30,7 @@ import { ApiError } from "../api/httpClient";
 import { useAuth } from "../auth/useAuth";
 import { loadCardStates, mergeCardStates } from "../lib/cardStateStore";
 import { enqueueClaimed, releaseClaims, removeFromQueue } from "../lib/offlineQueue";
-import { checkAnswer, type AnswerVerdict, type SeparatorMarks } from "../domain/answerFeedback";
+import { checkAnswer, type AnswerVariant, type AnswerVerdict, type SeparatorMarks } from "../domain/answerFeedback";
 import { useGrader, useHoldGrader } from "../grader/useGrader";
 import { useHoldContentCache } from "./useContentCache";
 import { loadGate, pinFirst, versionMismatch } from "../domain/lessonPin";
@@ -117,6 +117,8 @@ export interface SubmitAnswerResult {
   submittedText: string;
   /** The grader's separator edits when a half-space or space was off but the answer was accepted — the review marks where (domain/typedAnswerMarks.ts). */
   separators?: SeparatorMarks | null;
+  /** The grader's nearest accepted answer to a wrong one, for the "Closest answer" reveal (domain/answerReveals.ts). */
+  closestAnswer?: AnswerVariant | null;
 }
 
 /**
@@ -757,7 +759,7 @@ export function useLessonEngine(
       }
     }
 
-    return { correct, requeued, note: feedback.note, verdict: feedback.verdict, attempt, xp: feedback.xp, xpNote: feedback.xpNote, submittedText, separators: feedback.separators };
+    return { correct, requeued, note: feedback.note, verdict: feedback.verdict, attempt, xp: feedback.xp, xpNote: feedback.xpNote, submittedText, separators: feedback.separators, closestAnswer: feedback.closest };
   }
 
   /**

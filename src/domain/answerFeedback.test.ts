@@ -52,13 +52,13 @@ describe("checkAnswer's verdict and XP", () => {
   const typeIn = exercise("type_in", ["x"]);
 
   it("takes both from the grader's response", () => {
-    expect(checkAnswer(fakeGrader(() => correct("x", 10)), "fa", typeIn, "x")).toEqual({ verdict: "correct", note: null, xp: 10, xpNote: null, separators: null });
+    expect(checkAnswer(fakeGrader(() => correct("x", 10)), "fa", typeIn, "x")).toEqual({ verdict: "correct", note: null, xp: 10, xpNote: null, separators: null, closest: null });
     expect(checkAnswer(fakeGrader(() => accepted("x", [])), "fa", typeIn, "x")).toMatchObject({ verdict: "accepted_with_correction", xp: 7 });
-    expect(checkAnswer(fakeGrader(() => ({})), "fa", typeIn, "y")).toEqual({ verdict: "incorrect", note: null, xp: 0, xpNote: null, separators: null });
+    expect(checkAnswer(fakeGrader(() => ({})), "fa", typeIn, "y")).toEqual({ verdict: "incorrect", note: null, xp: 0, xpNote: null, separators: null, closest: null });
   });
 
   it("falls back to an exact match, with no XP, without a grader", () => {
-    expect(checkAnswer(null, "fa", typeIn, " X ")).toEqual({ verdict: "correct", note: null, xp: 0, xpNote: null, separators: null });
+    expect(checkAnswer(null, "fa", typeIn, " X ")).toEqual({ verdict: "correct", note: null, xp: 0, xpNote: null, separators: null, closest: null });
     expect(checkAnswer(null, "fa", typeIn, "y").verdict).toBe("incorrect");
     const wordBank = { ...exercise("word_bank", ["من", "کتاب"]), alternativeAnswers: [["کتاب", "من"]] };
     expect(checkAnswer(null, "fa", wordBank, "کتاب من").verdict).toBe("correct");
@@ -67,7 +67,7 @@ describe("checkAnswer's verdict and XP", () => {
 
   it("falls back the same way when the grader can't interpret the request", () => {
     const grader = fakeGrader(() => ({ verdict: null, error: "unknown exerciseType 'Nope'." }));
-    expect(checkAnswer(grader, "fa", typeIn, "x")).toEqual({ verdict: "correct", note: null, xp: 0, xpNote: null, separators: null });
+    expect(checkAnswer(grader, "fa", typeIn, "x")).toEqual({ verdict: "correct", note: null, xp: 0, xpNote: null, separators: null, closest: null });
   });
 });
 
@@ -162,5 +162,30 @@ describe("closestAnswerFirst (issue #42)", () => {
   it("keeps the authored order for ties and an empty submission", () => {
     expect(closestAnswerFirst("", ["b", "a"])).toEqual(["b", "a"]);
     expect(closestAnswerFirst("c", ["b", "a"])).toEqual(["b", "a"]);
+  });
+});
+
+describe("checkAnswer's closest answer (issue #167)", () => {
+  it("passes the grader's closest answer through on a wrong answer", () => {
+    const grader = fakeGrader(() => ({ closestAnswer: "کتاب دارم", closestAnswerIndex: 1 }));
+    expect(checkAnswer(grader, "fa", exercise("type_in", ["من کتاب دارم", "کتاب دارم"]), "کتاب").closest).toEqual({ index: 1, text: "کتاب دارم" });
+  });
+
+  it("passes it through for a word bank too", () => {
+    const grader = fakeGrader(() => ({ closestAnswer: "کتاب دارم", closestAnswerIndex: 1 }));
+    const wordBank = { ...exercise("word_bank", ["من", "کتاب", "دارم"]), alternativeAnswers: [["کتاب", "دارم"]] };
+    expect(checkAnswer(grader, "fa", wordBank, "دارم").closest).toEqual({ index: 1, text: "کتاب دارم" });
+  });
+
+  it("is null from a grader build that predates it, or with only half of it", () => {
+    expect(checkAnswer(fakeGrader(() => ({})), "fa", exercise("type_in", ["x"]), "y").closest).toBeNull();
+    expect(checkAnswer(fakeGrader(() => ({ closestAnswer: "x" })), "fa", exercise("type_in", ["x"]), "y").closest).toBeNull();
+  });
+
+  it("is null on a right or corrected answer, and without a grader", () => {
+    const ex = exercise("type_in", ["x"]);
+    expect(checkAnswer(fakeGrader(() => ({ ...correct("x"), closestAnswer: "x", closestAnswerIndex: 0 })), "fa", ex, "x").closest).toBeNull();
+    expect(checkAnswer(fakeGrader(() => accepted("x", ["EditDistanceTypo"])), "fa", ex, "x").closest).toBeNull();
+    expect(checkAnswer(null, "fa", ex, "y").closest).toBeNull();
   });
 });

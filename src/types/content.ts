@@ -119,9 +119,24 @@ export interface ExerciseArtifact {
    * equals `answerAudio`. Missing when there is one variant or none is recorded.
    */
   answerVariantAudio?: (AudioMap | null)[] | null;
+  /**
+   * Each accepted answer variant's register (issue #167), by the same variant
+   * index as `answerVariantAudio`; null where a variant is unclassified. The
+   * field is missing or null when the exercise has none authored.
+   */
+  answerRegisters?: (AnswerRegisterKind | null)[] | null;
+  /** The first `formal` variant's index and text (word_bank/match tiles joined with spaces) — the "Textbook answer" reveal (domain/answerReveals.ts). Null or missing when no variant is formal. */
+  textbookAnswerIndex?: number | null;
+  textbookAnswer?: string | null;
+  /** The same for the first `informal` variant — the "Informal answer" reveal. */
+  informalAnswerIndex?: number | null;
+  informalAnswer?: string | null;
   /** Who says this line, an id from audio.json's `speakers` — whose voices to prefer. Missing or null for a line nobody in particular says. */
   speaker?: string | null;
 }
+
+/** How an accepted answer variant reads (API_SPEC.md §7, "Answer registers"): the textbook written standard, natural everyday speech, or technically correct but unnatural. */
+export type AnswerRegisterKind = "formal" | "informal" | "literal";
 
 /**
  * Voice id -> that voice's takes of one phrase or word, first take first. Each
