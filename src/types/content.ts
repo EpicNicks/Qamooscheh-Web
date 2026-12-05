@@ -119,6 +119,8 @@ export interface ExerciseArtifact {
    * equals `answerAudio`. Missing when there is one variant or none is recorded.
    */
   answerVariantAudio?: (AudioMap | null)[] | null;
+  /** How the prompt itself reads (API_SPEC.md §7, "Prompt register"). Missing or null when not classified. Nothing reads it yet. */
+  promptRegister?: PromptRegisterKind | null;
   /**
    * Each accepted answer variant's register (issue #167), by the same variant
    * index as `answerVariantAudio`; null where a variant is unclassified. The
@@ -137,6 +139,9 @@ export interface ExerciseArtifact {
 
 /** How an accepted answer variant reads (API_SPEC.md §7, "Answer registers"): the textbook written standard, natural everyday speech, or technically correct but unnatural. */
 export type AnswerRegisterKind = "formal" | "informal" | "literal";
+
+/** A prompt's register uses the same three values as an answer variant's. */
+export type PromptRegisterKind = AnswerRegisterKind;
 
 /**
  * Voice id -> that voice's takes of one phrase or word, first take first. Each
