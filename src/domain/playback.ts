@@ -1,20 +1,15 @@
-// One "read this aloud" call for everything that can be played: a recording
-// when there is one (domain/recordings.ts picks it), text-to-speech when there
-// isn't, or when the recording fails to load — a course version published
-// before its recordings were, or a CDN that hasn't got the file yet, still
-// reads aloud rather than going quiet.
-import { speak } from "./tts";
+// One "play this recording" call for everything that can be played. There is
+// no text-to-speech: a line plays its recording in the voice chosen for it
+// (domain/recordings.ts), then in each other voice that recorded it if a file
+// won't load, and nothing at all when no voice recorded it (features.yaml's
+// audio-recordings-voices, recording-voice-fallback).
 
 export interface PlaybackRequest {
-  /** Absolute URL of the recording, or null to go straight to text-to-speech. */
+  /** Absolute URL of the recording, or null when there is none (then nothing plays). */
   url: string | null;
-  /** Recordings to try in turn when `url` won't load (the same line in the course's other voices), before text-to-speech. */
+  /** Recordings to try in turn when `url` won't load (the same line in the course's other voices). */
   fallbackUrls?: readonly string[];
-  /** What text-to-speech reads when there's no playable recording. */
-  text: string;
-  /** BCP-47 tag for text-to-speech (domain/language.ts). Null means no fallback: without a recording, nothing plays. */
-  speechLang: string | null;
-  /** Playback speed, 1 by default — SLOW_RATE for the slowed replay (issue #36). A recording keeps its pitch; text-to-speech reads slower. */
+  /** Playback speed, 1 by default — SLOW_RATE for the slowed replay (issue #36). A recording keeps its pitch. */
   rate?: number;
 }
 
@@ -29,7 +24,7 @@ export function slowPlayback(audioUrl: string | null | undefined, slowUrl: strin
   return slowUrl ? { url: slowUrl, rate: 1 } : { url: audioUrl ?? null, rate: SLOW_RATE };
 }
 
-/** Whatever is playing now. One voice at a time, app-wide: picking a word-bank tile while the prompt is still being read cuts the prompt off, the same as speak() cancelling its own queue. */
+/** Whatever is playing now. One voice at a time, app-wide: picking a word-bank tile while the prompt is still playing cuts the prompt off. */
 let active: { stop: () => void } | null = null;
 
 /**
@@ -51,7 +46,7 @@ export function play(request: PlaybackRequest, onEnd: (completed: boolean) => vo
   };
 }
 
-function start({ url, fallbackUrls = [], text, speechLang, rate = 1 }: PlaybackRequest, onEnd: (completed: boolean) => void): { stop: () => void } {
+function start({ url, fallbackUrls = [], rate = 1 }: PlaybackRequest, onEnd: (completed: boolean) => void): { stop: () => void } {
   let ended = false;
   const finish = (completed = false) => {
     if (ended) return;
@@ -59,25 +54,16 @@ function start({ url, fallbackUrls = [], text, speechLang, rate = 1 }: PlaybackR
     onEnd(completed);
   };
 
-  // Stopping is once-only and ends this playback straight away: a stale
-  // handle stopped again later (an unmounting prompt, long after a tile cut
-  // it off) must not reach speak()'s stop, which cancels whatever the speech
-  // engine is saying now — someone else's word.
   let stopped = false;
-  let speech: { stop: () => void } | null = null;
   let audio: HTMLAudioElement | null = null;
-  const fallback = () => {
-    if (stopped || speech) return;
-    if (speechLang) speech = speak(text, speechLang, () => finish(true), rate);
-    else finish();
-  };
 
   const urls = [...new Set([url, ...fallbackUrls].filter((u): u is string => !!u))];
   const playFrom = (index: number) => {
     if (stopped) return;
     if (index >= urls.length) {
+      // No voice's take would play: nothing does.
       audio = null;
-      fallback();
+      finish();
       return;
     }
     const current = new Audio(urls[index]);
@@ -85,7 +71,7 @@ function start({ url, fallbackUrls = [], text, speechLang, rate = 1 }: PlaybackR
     // Pitch is preserved by default: slowed, a voice still sounds like itself.
     current.playbackRate = rate;
     current.onended = () => finish(true);
-    // A file that won't load gives way to the next voice's take, and the last to text-to-speech.
+    // A file that won't load gives way to the next voice's take.
     let failed = false;
     const next = () => {
       if (failed || audio !== current) return;
@@ -107,7 +93,6 @@ function start({ url, fallbackUrls = [], text, speechLang, rate = 1 }: PlaybackR
       }
       stopped = true;
       audio?.pause();
-      speech?.stop();
       finish();
     },
   };

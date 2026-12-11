@@ -1,7 +1,7 @@
 // Reads a revealed answer (domain/answerReveals.ts) aloud — its own recorded
 // variant only, through the same voice choice and playback every other
-// recording uses. No recording, no sound: text-to-speech isn't used, so a
-// reveal never reads out something nobody recorded.
+// recording uses. No recording, no sound, as everywhere (there is no
+// text-to-speech).
 import { useCallback } from "react";
 import { useRecordings } from "./useRecordings";
 import { play } from "../domain/playback";
@@ -14,8 +14,8 @@ export function useRevealAudio(exercise: ExerciseArtifact | null): (reveal: Answ
   return useCallback(
     (reveal: AnswerReveal) => {
       if (!exercise) return;
-      const url = recordings.phraseUrl(revealAudio(exercise, reveal.index), exercise.speaker);
-      if (url) play({ url, text: reveal.text, speechLang: null });
+      const [url, ...fallbackUrls] = recordings.phraseUrls(revealAudio(exercise, reveal.index), exercise.speaker);
+      if (url) play({ url, fallbackUrls });
     },
     [exercise, recordings],
   );

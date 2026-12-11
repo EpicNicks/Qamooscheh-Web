@@ -160,8 +160,9 @@ export interface LocalAppPrefs {
   /**
    * Whether picking a word-bank tile (tapping or dragging it into the answer
    * row) reads that one word aloud. Only course-language tiles are spoken:
-   * the word's own recording when the course has one, text-to-speech
-   * otherwise (domain/playback.ts). A per-device sound choice like
+   * the word's own recording, in the next voice that recorded it when the
+   * chosen one didn't, and nothing for a word no voice recorded
+   * (domain/playback.ts). A per-device sound choice like
    * goalCelebrationEnabled. Defaults on, like other language apps, for
    * hearing each word as it goes into the sentence.
    */
@@ -183,8 +184,6 @@ export interface LocalAppPrefs {
    * Defaults on.
    */
   speakHoveredWords: boolean;
-  /** The same for an English word (an English prompt) — off by default, since it's a word the learner already knows how to say. */
-  speakHoveredEnglish: boolean;
   /**
    * Whether recordings play in a voice drawn from the course's cast instead
    * of always the preferred one (domain/recordings.ts's shuffleSeed), for
@@ -266,7 +265,6 @@ const DEFAULTS: LocalAppPrefs = {
   speakWordBankTiles: true,
   speakAnswers: true,
   speakHoveredWords: true,
-  speakHoveredEnglish: false,
   shuffleVoices: false,
   soundEffects: true,
   colorVision: "default",

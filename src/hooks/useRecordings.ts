@@ -10,7 +10,7 @@ import { usePrefs } from "./usePrefs";
 import { useLocalAppPref } from "./useLocalAppPref";
 import { useAudioIndex, useLexemeIndex } from "./useCourseContent";
 import { contentUrl } from "../api/content";
-import { exerciseVoice, lineVoice, pickRecording, pickSlowRecording, wordRecordings, type ShuffleExercise, type VoiceChoice } from "../domain/recordings";
+import { exerciseVoice, lineVoice, pickRecording, pickSlowRecording, recordingCandidates, wordRecordings, type ShuffleExercise, type VoiceChoice } from "../domain/recordings";
 import { ExerciseVoiceScope } from "./exerciseVoiceScope";
 import type { AudioMap, SlowAudioMap } from "../types/content";
 
@@ -24,6 +24,8 @@ const SHUFFLE_SEED = Math.floor(Math.random() * 0x7fffffff);
 export interface Recordings {
   /** URL of a phrase's recording (an exercise's promptAudio/answerAudio), or null. `speaker` keeps a story line to its character's voices. */
   phraseUrl: (audio: AudioMap | null | undefined, speaker?: string | null) => string | null;
+  /** phraseUrl's take first, then every other voice's, in recordingVoices' order: what to fall through when a file won't load. Empty when nothing is recorded. */
+  phraseUrls: (audio: AudioMap | null | undefined, speaker?: string | null) => string[];
   /** URL of the dedicated slow recording of the voice phraseUrl plays for `audio`, or null when that voice has none (the caller then slows the normal take down). */
   slowPhraseUrl: (audio: AudioMap | null | undefined, slowAudio: SlowAudioMap | null | undefined, speaker?: string | null) => string | null;
   /** The same take as phraseUrl, as its version-root-relative path — what an exercise report cites. */
@@ -78,6 +80,10 @@ export function useRecordings(exercise?: ShuffleExercise | null): Recordings {
     const toUrl = (path: string | null) => (path && course ? contentUrl(course.code, course.version, path) : null);
     return {
       phraseUrl: (audio, speaker) => toUrl(pickRecording(audio, choiceFor(audio, speaker))),
+      phraseUrls: (audio, speaker) =>
+        recordingCandidates(audio, choiceFor(audio, speaker))
+          .map(toUrl)
+          .filter((url): url is string => !!url),
       slowPhraseUrl: (audio, slowAudio, speaker) => toUrl(pickSlowRecording(audio, slowAudio, choiceFor(audio, speaker))),
       phrasePath: (audio, speaker) => pickRecording(audio, choiceFor(audio, speaker)),
       // Outside a question a word has no one recording to draw by, so it keeps the learner's own choice.

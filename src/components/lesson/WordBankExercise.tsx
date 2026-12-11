@@ -24,7 +24,6 @@ import { ExercisePrompt } from "./ExercisePrompt";
 import { AnnotatedText, MistakeHintChip } from "./AnnotatedText";
 import { EMPTY_HINT_MAP, PLAIN_TEXT, type TextDisplaySettings, type WordHint } from "../../domain/romanization";
 import { detectScriptDirection, getLanguageInfo, getSpeechLang } from "../../domain/language";
-import { hasVoiceFor } from "../../domain/tts";
 import { play } from "../../domain/playback";
 import { useRecordings } from "../../hooks/useRecordings";
 import { useLocalAppPref } from "../../hooks/useLocalAppPref";
@@ -253,8 +252,9 @@ export function WordBankExercise({
   const [usedHint, setUsedHint] = useState(false);
 
   // Picking a tile reads that word aloud (localAppPrefs.ts's
-  // speakWordBankTiles): the word's own recording when the course has one
-  // (hooks/useRecordings.ts), text-to-speech otherwise. Only course-language
+  // speakWordBankTiles): the word's own recording (hooks/useRecordings.ts),
+  // in the next voice that recorded it when the chosen one didn't, and
+  // nothing for a word no voice recorded. Only course-language
   // tiles: an English tile is a word the learner already knows how to say.
   // play() stops whatever is already playing, so tapping quickly through
   // tiles (or picking one while the prompt is still playing) only ever voices
@@ -267,9 +267,9 @@ export function WordBankExercise({
     const speechLang = getLanguageInfo(courseCode)?.speechLang;
     const text = tiles[tileIndex];
     if (!speakTiles || !speechLang || getSpeechLang(courseCode, text) !== speechLang) return;
-    const [url = null, ...fallbackUrls] = recordings.wordUrls(text, exercise.tags);
-    if (!url && !hasVoiceFor(speechLang)) return;
-    stopTileAudio.current = play({ url, fallbackUrls, text, speechLang }).stop;
+    const [url, ...fallbackUrls] = recordings.wordUrls(text, exercise.tags);
+    if (!url) return;
+    stopTileAudio.current = play({ url, fallbackUrls }).stop;
   }
   // Which row the tile being dragged started in: a drag only counts as
   // picking a tile (and speaks it) when it carries a bank tile into the

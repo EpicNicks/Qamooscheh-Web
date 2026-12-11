@@ -3,8 +3,9 @@
 // lexeme its word-only takes, each an AudioMap of voice id -> takes. Which
 // voice to play follows audio.json's rules: a line with a speaker plays one of
 // that speaker's voices, anything else the learner's preferred voice, falling
-// back to the course's default (audio.json's first voice). Text-to-speech
-// (domain/tts.ts) is only for what has no recording at all.
+// back to the course's default (audio.json's first voice), then any other
+// voice that recorded it. There is no text-to-speech: what no voice recorded
+// plays nothing.
 import { stripReadingAids } from "./persian/normalize";
 import { parseLexemeTag } from "./lexemeTag";
 import type { AudioMap, LexemeIndex, SlowAudioMap } from "../types/content";
@@ -187,8 +188,7 @@ function sameWord(a: string, b: string): boolean {
  * names, is found course-wide. Each matching lexeme gives its takes in
  * recordingVoices' order, so a word the chosen voice didn't record plays in
  * another voice that did. A tile with endings attached (مادرم) is no lexeme's
- * spelling, so it has no recording and the caller reads it with
- * text-to-speech instead.
+ * spelling, so it has no recording and nothing plays.
  */
 export function wordRecordings(
   text: string,

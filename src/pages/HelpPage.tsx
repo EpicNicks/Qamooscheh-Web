@@ -10,34 +10,15 @@ interface FaqEntry {
 
 const FAQ: FaqEntry[] = [
   {
-    id: "tts-voice",
-    question: "Why does some audio sound different, or not play at all?",
+    id: "audio",
+    question: "Why doesn't some audio play?",
     answer: (
       <>
         <p>
-          The Persian course is recorded: words, prompts and answers play real recordings. Anything that hasn't been
-          recorded yet is read aloud by your device's own text-to-speech voice instead, so that audio sounds different
-          and depends on your device.
+          Only real recordings play: words, prompts and answers in the course's language. When the voice you chose
+          hasn't recorded something, another voice that has plays it instead. Something no voice has recorded yet,
+          and English text, has no audio, so it has no play button and picking or pointing at it is silent.
         </p>
-        <p>If you hear nothing, or the play button is greyed out, your device has no voice for that language:</p>
-        <ul>
-          <li>
-            <strong>Windows</strong> — a language needs its <em>Speech</em> feature installed, not just its keyboard
-            or display language: Settings → Time &amp; Language → Language &amp; region → click your language →
-            Language options → add the "Speech" component if it isn't already there. Persian voices in particular
-            often aren't available on Windows even after this.
-          </li>
-          <li>
-            <strong>macOS</strong> — Settings → Accessibility → Spoken Content → System voice → manage voices.
-          </li>
-          <li>
-            <strong>Android</strong> — usually has broad language support out of the box and downloads missing
-            voices automatically the first time they're needed.
-          </li>
-          <li>
-            <strong>iOS</strong> — Settings → Accessibility → Spoken Content → Voices.
-          </li>
-        </ul>
         <p>
           You can choose what plays on its own in Settings → Input: <em>Autoplay audio</em> (each prompt),{" "}
           <em>Read words aloud when I pick them from the word bank</em>, and <em>Read the answer aloud after I

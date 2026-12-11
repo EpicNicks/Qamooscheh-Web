@@ -39,8 +39,7 @@ export function useListenPlays(audioUrl: string | null, free: boolean, slowAudio
     const generation = ++generationRef.current;
     playingRef.current = true;
     setStatus("playing");
-    // No text or language: a listening test never reads aloud in a synthetic voice.
-    stopRef.current = startPlayback({ url, text: "", speechLang: null, rate }, (ranToEnd) => {
+    stopRef.current = startPlayback({ url, rate }, (ranToEnd) => {
       if (generation !== generationRef.current) return;
       playingRef.current = false;
       setStatus("idle");
