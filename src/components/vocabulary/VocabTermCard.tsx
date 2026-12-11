@@ -16,6 +16,8 @@ interface VocabTermCardProps {
   baseVerb?: { tag: string; gloss: string | null; starred: boolean; onToggle: () => void; onOpen?: (anchor: HTMLElement) => void } | null;
   /** An infinitive's forms view: when given, the card's text is a button that opens it. */
   onOpenVerbForms?: ((anchor: HTMLElement) => void) | null;
+  /** The word's forms in the other register (entry.counterparts): when given, a Forms button opens them. */
+  onOpenWordForms?: ((anchor: HTMLElement) => void) | null;
 }
 
 /**
@@ -23,7 +25,7 @@ interface VocabTermCardProps {
  *
  * An infinitive with forms in verbs.json opens them from its text. A verb form's base-verb chip saves the verb only from its star; the rest of the chip opens the verb's forms.
  */
-export function VocabTermCard({ tag, entry, courseCode, starred, onToggleStar, baseVerb, onOpenVerbForms }: VocabTermCardProps) {
+export function VocabTermCard({ tag, entry, courseCode, starred, onToggleStar, baseVerb, onOpenVerbForms, onOpenWordForms }: VocabTermCardProps) {
   const { surface } = parseLexemeTag(tag);
   const verb = isBaseVerb(entry);
   const baseSurface = baseVerb ? parseLexemeTag(baseVerb.tag).surface : null;
@@ -89,6 +91,16 @@ export function VocabTermCard({ tag, entry, courseCode, starred, onToggleStar, b
         </div>
       )}
       <div className={styles.actions}>
+        {onOpenWordForms && (
+          <button
+            type="button"
+            className={styles.formsButton}
+            aria-label={`${surface}: show its spoken and written forms`}
+            onClick={(event) => onOpenWordForms(event.currentTarget)}
+          >
+            Forms
+          </button>
+        )}
         <WordAudioButton surface={surface} audio={entry.audio} />
         <StarButton starred={starred} verb={verb} onToggle={onToggleStar} />
       </div>

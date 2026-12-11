@@ -143,3 +143,20 @@ button.baseVerbOpen:hover {
   min-width: 40px;
   min-height: 40px;
 }
+
+/* Opens the word-forms view (WordFormsModal.tsx). */
+.formsButton {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.formsButton:hover {
+  border-color: var(--color-text-muted);
+}

@@ -81,17 +81,25 @@ describe("VerbFormsHeading", () => {
 });
 
 describe("VerbFormsTable romanization", () => {
-  it("titles a form with its romanization when the cell has one", () => {
+  it("shows a form's romanization above it when the cell has one", () => {
     const romanized: VerbIndexEntry = {
       ...entry,
       table: { present: { "1s": { ...entry.table.present!["1s"]!, writtenRomanization: "kār mikonam", spokenRomanization: "kār mikonam" } } },
     };
     const html = renderToStaticMarkup(createElement(VerbFormsTable, { entry: romanized, tense: "present", negative: false }));
-    expect(html).toContain('title="kār mikonam"');
+    expect(html).toMatch(/lang="fa-Latn">kār mikonam<\/span><span>کار می‌کنم<\/span>/);
+    expect(html).not.toContain("title=");
   });
 
-  it("renders plain text when there is none", () => {
+  it("shows no romanization when there is none", () => {
     const html = renderToStaticMarkup(createElement(VerbFormsTable, { entry, tense: "present", negative: false }));
-    expect(html).not.toContain("title=");
+    expect(html).not.toContain("fa-Latn");
+  });
+});
+
+describe("VerbFormsHeading romanization", () => {
+  it("shows the infinitive's romanization above it", () => {
+    const html = renderToStaticMarkup(createElement(VerbFormsHeading, { entry: { ...entry, infinitiveRomanization: "kār kardan" } }));
+    expect(html).toMatch(/lang="fa-Latn">kār kardan<\/span><span>کار کردن<\/span>/);
   });
 });
