@@ -16,7 +16,7 @@ interface LanguageInfo {
   language: Language;
   displayName: string;
   direction: WritingDirection;
-  /** BCP-47 tag for the Web Speech API (domain/tts.ts) — picks a language-appropriate voice/pronunciation, not just a font. */
+  /** BCP-47 tag for the course's language — getSpeechLang compares it to tell course-language text (which can have recordings) from English. */
   speechLang: string;
   /** The language's own endonym, in its own script — e.g. "فارسی", "日本語". Doubles as the worked example on the script-mode toggle (components/lesson/languageSettings/), since it's a word every learner already recognizes by the time they'd look for that setting. */
   nativeName: string;

@@ -1,12 +1,12 @@
 // Reading the correct answer aloud when an answer's review comes up — most
 // recorded sentences in a course are answers, not prompts (an English →
 // Persian exercise has no Persian prompt to record). Plays the answer's
-// recording (ExerciseArtifact.answerAudio) when there is one, text-to-speech
-// otherwise, and only for an answer in the course's language.
+// recording (ExerciseArtifact.answerAudio), in the next voice that recorded it
+// when the chosen one didn't, and only for an answer in the course's language.
+// An answer no voice recorded plays nothing (there is no text-to-speech).
 import { useEffect, useRef } from "react";
 import { usePhraseAudio, type PhraseAudio } from "./usePhraseAudio";
 import { useRecordings } from "./useRecordings";
-import { useVoiceAvailability } from "./useVoiceAvailability";
 import { useLocalAppPref } from "./useLocalAppPref";
 import { getLanguageInfo, getSpeechLang } from "../domain/language";
 import type { ExerciseArtifact } from "../types/content";
@@ -18,8 +18,8 @@ import type { AnswerVariant } from "../domain/answerFeedback";
 
 /**
  * The answer's playback control, or null when there's nothing to play: no
- * answer under review, an answer not in the course's language, or neither a
- * recording nor a voice for it. Plays once on its own each time a new review
+ * answer under review, an answer not in the course's language, or no
+ * recording of it. Plays once on its own each time a new review
  * comes up (`submissionCount`), when localAppPrefs.speakAnswers is on — except
  * after a correct one-tile answer, whose tile the learner just heard read out
  * when they tapped it (issue #31); its play button still replays it. A typed
@@ -55,12 +55,11 @@ export function useAnswerAudio(
   const inCourseLanguage = !!text && !!courseLang && getSpeechLang(courseCode, text) === courseLang;
   const recordings = useRecordings(exercise);
   const answerRecording = inCourseLanguage && exercise && shown ? variantAudio(exercise, shown.index) : null;
-  const audioUrl = recordings.phraseUrl(answerRecording, exercise?.speaker);
+  const audioUrls = recordings.phraseUrls(answerRecording, exercise?.speaker);
   // Only the first answer's recording has a slow take; a variant with its own recording slows that one down.
   const slowAudioUrl = recordings.slowPhraseUrl(answerRecording, answerRecording && answerRecording === exercise?.answerAudio ? exercise.answerSlowAudio : null, exercise?.speaker);
-  const voiceAvailable = useVoiceAvailability(inCourseLanguage ? courseLang : null);
-  const playable = inCourseLanguage && (audioUrl != null || voiceAvailable);
-  const audio = usePhraseAudio({ text, speechLang: inCourseLanguage ? courseLang : null, audioUrl, slowAudioUrl });
+  const playable = inCourseLanguage && audioUrls.length > 0;
+  const audio = usePhraseAudio({ text, audioUrls, slowAudioUrl });
   const shownAsTiles = renderType === "word_bank" || renderType === "match";
   // The text read out is one whole tile: a word bank's single token, or a
   // composite type-in's first answer. A longer answer still plays.

@@ -36,8 +36,7 @@ export function TutorialOverlay({ resetKey, steps, onFinish, onRepeatedOutsideCl
   const [index, setIndex] = useState(0);
   const [, setOutsideClicks] = useState(0);
   // Which resetKey `index`/`outsideClicks` were last seeded for — a plain
-  // render-time re-seed (matching useVoiceAvailability.ts's own pattern)
-  // rather than a useEffect just to reset values that are already derivable
+  // render-time re-seed rather than a useEffect just to reset values that are already derivable
   // during render.
   const [seededFor, setSeededFor] = useState(resetKey);
   if (resetKey !== seededFor) {

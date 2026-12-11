@@ -4,7 +4,6 @@ import { useAudioIndex, useLexemeIndex } from "../../hooks/useCourseContent";
 import { useLocalAppPref } from "../../hooks/useLocalAppPref";
 import { usePhraseAudio } from "../../hooks/usePhraseAudio";
 import { contentUrl } from "../../api/content";
-import { getLanguageInfo } from "../../domain/language";
 import { parseLexemeTag } from "../../domain/lexemeTag";
 import { PlayAudioButton } from "../lesson/PlayAudioButton";
 import styles from "./VoicePicker.module.css";
@@ -48,11 +47,7 @@ export function VoicePicker({ value, onChange, classNames }: VoicePickerProps) {
     }
     return null;
   }, [selected, lexemeIndex, course]);
-  const preview = usePhraseAudio({
-    text: sample?.text ?? "",
-    speechLang: getLanguageInfo(course?.code)?.speechLang ?? null,
-    audioUrl: sample?.url,
-  });
+  const preview = usePhraseAudio({ text: sample?.text ?? "", audioUrls: sample ? [sample.url] : [] });
 
   if (!defaultVoice || !selected) return null;
 

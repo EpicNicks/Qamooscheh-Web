@@ -9,8 +9,7 @@ import checkboxStyles from "./CheckboxRow.module.css";
  * word romanization. Both are local-only (hooks/useShowFurigana.ts,
  * hooks/useShowRomanizationHints.ts) — see those files for why they aren't
  * synced user_prefs columns. Furigana's own reading data doesn't exist in
- * the content schema yet (same gap as recorded pronunciation audio — see
- * domain/tts.ts); this wires up the preference so it's ready the moment
+ * the content schema yet; this wires up the preference so it's ready the moment
  * that data does. Word romanization has no such gap — domain/romanization.ts
  * derives it from lexemes.json, which already ships.
  */

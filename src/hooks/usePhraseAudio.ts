@@ -1,8 +1,8 @@
-// Drives one "read this phrase aloud" control — the play/replay button plus
-// the autoplay-on-load behavior, shared by every exercise-type component via
-// components/lesson/ExercisePrompt.tsx. Plays the recording when the caller
-// has one (hooks/useRecordings.ts) and text-to-speech otherwise — see
-// domain/playback.ts.
+// Drives one "play this phrase" control — the play/replay button plus the
+// autoplay-on-load behavior, shared by every exercise-type component via
+// components/lesson/ExercisePrompt.tsx. Plays the phrase's recording, trying
+// each other voice's take if one won't load; with no recording nothing plays
+// (there is no text-to-speech — see domain/playback.ts).
 import { useEffect, useRef, useState } from "react";
 import { play as startPlayback, slowPlayback } from "../domain/playback";
 
@@ -17,18 +17,18 @@ export interface PhraseAudio {
 }
 
 export function usePhraseAudio(params: {
+  /** The phrase as written — only what autoplay keys on, so a new phrase plays once. */
   text: string;
-  /** BCP-47 tag (domain/language.ts's speechLang) — null when the course's language isn't known, in which case play() is a no-op. */
-  speechLang: string | null;
-  /** The recording's URL, when there is one. Undefined/null, or a file that fails to load, falls back to TTS. */
-  audioUrl?: string | null;
-  /** The dedicated slow recording of the same voice, when there is one: playSlow plays it at normal speed instead of slowing the normal take down. */
+  /** The recording's URLs, best first (useRecordings' phraseUrls). Empty: there is nothing to play. */
+  audioUrls: readonly string[];
+  /** The dedicated slow recording of the first URL's voice, when there is one: playSlow plays it at normal speed instead of slowing the normal take down. */
   slowAudioUrl?: string | null;
-  /** Fires play() once, the first time text/audioUrl/speechLang are all available — mirrors user_prefs.autoplay_audio. */
+  /** Fires play() once, the first time text and a recording are both available — mirrors user_prefs.autoplay_audio. */
   autoplay?: boolean;
 }): PhraseAudio {
-  const { text, speechLang, audioUrl, slowAudioUrl, autoplay } = params;
+  const { text, audioUrls, slowAudioUrl, autoplay } = params;
   const [status, setStatus] = useState<PhraseAudioStatus>("idle");
+  const [audioUrl = null, ...fallbackUrls] = audioUrls;
 
   const stopRef = useRef<() => void>(() => {});
   // Bumped on every play() — guards against a cancelled/replaced playback's
@@ -36,8 +36,8 @@ export function usePhraseAudio(params: {
   // otherwise mark this render's playback idle out from under it.
   const generationRef = useRef(0);
 
-  function play(rate = 1, url: string | null | undefined = audioUrl) {
-    if (!speechLang && !url) return;
+  function play(rate = 1, url: string | null = audioUrl, fallbacks: readonly string[] = fallbackUrls) {
+    if (!url) return;
     stopRef.current();
     const generation = ++generationRef.current;
     setStatus("playing");
@@ -46,7 +46,7 @@ export function usePhraseAudio(params: {
       if (generation === generationRef.current) setStatus("idle");
     }
 
-    stopRef.current = startPlayback({ url: url ?? null, text, speechLang, rate }, finish).stop;
+    stopRef.current = startPlayback({ url, fallbackUrls: fallbacks, rate }, finish).stop;
   }
 
   // Stop on unmount — a phrase shouldn't keep talking after its exercise has
@@ -54,13 +54,13 @@ export function usePhraseAudio(params: {
   useEffect(() => () => stopRef.current(), []);
 
   useEffect(() => {
-    if (autoplay && (speechLang || audioUrl) && text) play();
+    if (autoplay && audioUrl && text) play();
     // Deliberately keyed on the phrase itself, not on `play` (a new function
     // identity every render) or `autoplay` (a static per-page preference,
     // not something that should replay a phrase already in progress if it
     // somehow changed mid-exercise).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, audioUrl, speechLang]);
+  }, [text, audioUrl]);
 
   return {
     status,

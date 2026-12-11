@@ -76,7 +76,7 @@ export function useStoryPlayer(urls: readonly (string | null)[], onFinished: () 
     setActiveIndex(index);
     setStatus("playing");
     setMainStoryAudioPlaying(true);
-    stopRef.current = play({ url: clips[index], text: "", speechLang: null }, (completed) => {
+    stopRef.current = play({ url: clips[index] }, (completed) => {
       if (mine !== generation.current) return;
       if (!completed) {
         // Cut off by something else (or the clip failed): stay on this line, paused.
@@ -114,7 +114,7 @@ export function useStoryPlayer(urls: readonly (string | null)[], onFinished: () 
       if (!url) return;
       pauseMain();
       setSoloIndex(index);
-      stopRef.current = play({ url, text: "", speechLang: null }, () => setSoloIndex((current) => (current === index ? null : current))).stop;
+      stopRef.current = play({ url }, () => setSoloIndex((current) => (current === index ? null : current))).stop;
     },
     [pauseMain],
   );

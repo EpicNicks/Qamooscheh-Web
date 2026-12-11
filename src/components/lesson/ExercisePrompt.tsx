@@ -6,10 +6,8 @@ import { getLanguageInfo, getSpeechLang } from "../../domain/language";
 import { displayDirection } from "../../domain/annotation";
 import { usePhraseAudio } from "../../hooks/usePhraseAudio";
 import { useRecordings } from "../../hooks/useRecordings";
-import { useVoiceAvailability } from "../../hooks/useVoiceAvailability";
 import { useNativeTextAlign } from "../../hooks/useNativeTextAlign";
 import { PlayAudioButton } from "./PlayAudioButton";
-import { NoVoiceButton } from "./NoVoiceButton";
 import { AnnotatedText, EnglishAnnotatedText } from "./AnnotatedText";
 import { isLatinText } from "../../domain/englishHints";
 import { SentenceRomanization } from "./SentenceRomanization";
@@ -36,7 +34,7 @@ interface ExercisePromptProps {
   hintMap?: ReadonlyMap<string, WordHint>;
   /** How the base text renders, and which of a word's hints are enabled — see domain/romanization.ts's TextDisplaySettings. */
   textSettings?: TextDisplaySettings;
-  /** The prompt's recordings (ExerciseArtifact.promptAudio). Played instead of text-to-speech when there's one in a usable voice. */
+  /** The prompt's recordings (ExerciseArtifact.promptAudio). With none, the prompt has no play button. */
   audio?: AudioMap | null;
   /** The prompt's dedicated slow recordings (ExerciseArtifact.promptSlowAudio). */
   slowAudio?: SlowAudioMap | null;
@@ -49,11 +47,9 @@ interface ExercisePromptProps {
  * exercise-type component (WordBank/TypeIn/Speak) so autoplay-on-load and
  * the replay button behave identically no matter which one is rendering.
  * See hooks/usePhraseAudio.ts for the play/cancel/replay logic: the prompt's
- * recording when it has one (hooks/useRecordings.ts), the Web Speech API
- * otherwise. When there's neither a recording nor a matching system voice,
- * the button renders disabled with an explanatory tooltip (NoVoiceButton)
- * instead of silently doing nothing or reading the phrase in the wrong
- * voice/language.
+ * recording (hooks/useRecordings.ts), in the next voice that recorded it when
+ * the chosen one didn't. A prompt no voice recorded (an English prompt, say)
+ * has no play button: there is no text-to-speech.
  */
 export function ExercisePrompt({
   text,
@@ -76,22 +72,17 @@ export function ExercisePrompt({
   // "en-US" even under a Japanese/Persian course.
   const speechLang = getSpeechLang(courseCode, text);
   const recordingUrls = useRecordings();
-  const audioUrl = recordingUrls.phraseUrl(recordings, speaker);
+  const audioUrls = recordingUrls.phraseUrls(recordings, speaker);
   const slowAudioUrl = recordingUrls.slowPhraseUrl(recordings, slowAudio, speaker);
-  // A recording plays whatever the device's system voices are.
-  const voiceAvailable = useVoiceAvailability(speechLang) || audioUrl != null;
   // isForeignLanguageText is what autoplay gates on beyond just "there's a
-  // voice for it" — this prompt might resolve to "en-US" (see getSpeechLang
+  // recording of it" — this prompt might resolve to "en-US" (see getSpeechLang
   // above) when it's actually an English-side prompt/answer under a foreign
   // course, and autoplaying THAT the instant an exercise loads is noise, not
   // help: the learner already reads English fluently and didn't ask to hear
   // it read back. The manual play button still works regardless — this only
   // narrows the automatic, unrequested case.
   const isForeignLanguageText = !!languageInfo && speechLang === languageInfo.speechLang;
-  // usePhraseAudio keeps the original native `text` regardless of display —
-  // TTS reads the actual language, not whatever "romanized" substitutes on
-  // screen.
-  const audio = usePhraseAudio({ text, speechLang, audioUrl, slowAudioUrl, autoplay: autoplayAudio && voiceAvailable && isForeignLanguageText });
+  const audio = usePhraseAudio({ text, audioUrls, slowAudioUrl, autoplay: autoplayAudio && isForeignLanguageText });
   const { align } = useNativeTextAlign();
   const direction = displayDirection(text, textSettings.display);
   // The first hint reveal on an exercise warns that it halves the answer's XP
@@ -139,12 +130,7 @@ export function ExercisePrompt({
             }}
           />
         )}
-        {speechLang &&
-          (voiceAvailable ? (
-            <PlayAudioButton status={audio.status} onClick={audio.play} onSlowClick={audio.playSlow} />
-          ) : (
-            <NoVoiceButton languageName={speechLang === languageInfo!.speechLang ? languageInfo!.displayName : "English"} />
-          ))}
+        {audioUrls.length > 0 && <PlayAudioButton status={audio.status} onClick={audio.play} onSlowClick={audio.playSlow} />}
       </div>
     </>
   );
