@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldForSearch, matchesVocabQuery, matchingInfinitives, persianRomanizationVariant } from "./vocabSearch";
+import { foldForSearch, matchesVocabQuery, matchingAuxiliary, matchingInfinitives, persianRomanizationVariant } from "./vocabSearch";
 import type { LexemeIndex, LexemeIndexEntry } from "../types/content";
 
 const entry = (gloss: string, romanization: string | null = null) => ({ gloss, romanization }) as LexemeIndexEntry;
@@ -94,5 +94,43 @@ describe("matchingInfinitives", () => {
 
   it("skips infinitives that are already taught words", () => {
     expect(matchingInfinitives(index, ["خریدن"], "to ")).toEqual(["رفتن"]);
+  });
+});
+
+describe("forms and counterparts in search", () => {
+  const gran = {
+    gloss: "expensive",
+    romanization: "gerān",
+    forms: ["گرون"],
+    counterparts: [{ form: "گرون", register: "spoken", romanization: "gerūn" }],
+  } as LexemeIndexEntry;
+
+  it("finds a word by another of its forms or a counterpart's romanization", () => {
+    expect(matchesVocabQuery("گران<adj>", gran, "گرون")).toBe(true);
+    expect(matchesVocabQuery("گران<adj>", gran, "gerūn")).toBe(true);
+    expect(matchesVocabQuery("گران<adj>", gran, "geroon", "fa")).toBe(true);
+    expect(matchesVocabQuery("گران<adj>", gran, "ارزون")).toBe(false);
+  });
+});
+
+describe("matchingAuxiliary", () => {
+  const index = {
+    "درود<interj>": { gloss: "hello (formal)", romanization: "dorūd", auxiliary: true },
+    "سلام<interj>": { gloss: "hello", romanization: "salām", auxiliary: false },
+    "خریدن<v>": { gloss: "to buy", romanization: "kharīdan", verbForm: "infinitive", auxiliary: true },
+    "می‌پزی<v><spoken>": { gloss: "you cook", romanization: "mīpazī", verbForm: "conjugated", auxiliary: true },
+    "هستن<v><spoken>": { gloss: "they are", romanization: "hastan", verbForm: "copula", auxiliary: true },
+  } as unknown as LexemeIndex;
+
+  it("adds matching auxiliary words but not taught words or inflected verb forms", () => {
+    expect(matchingAuxiliary(index, [], "hello")).toEqual(["درود<interj>"]);
+    expect(matchingAuxiliary(index, [], "you cook")).toEqual([]);
+    expect(matchingAuxiliary(index, [], "they are")).toEqual([]);
+    expect(matchingAuxiliary(index, [], "  ")).toEqual([]);
+  });
+
+  it("skips words already listed, such as an added infinitive", () => {
+    expect(matchingAuxiliary(index, [], "to buy")).toEqual(["خریدن<v>"]);
+    expect(matchingAuxiliary(index, ["خریدن<v>"], "to buy")).toEqual([]);
   });
 });

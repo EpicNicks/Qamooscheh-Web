@@ -1,5 +1,6 @@
 import type { VerbIndexEntry, VerbTense } from "../../types/content";
 import { hasSpokenColumn, verbRows } from "../../domain/verbForms";
+import { RomanizedForm } from "./RomanizedForm";
 import styles from "./VerbFormsModal.module.css";
 
 /**
@@ -38,16 +39,6 @@ export function VerbFormsTable({ entry, tense, negative }: { entry: VerbIndexEnt
   );
 }
 
-/** A form, with its romanization as a hover (and keyboard-focus) title when the course has one. */
-function RomanizedForm({ text, romanization }: { text: string; romanization: string | null }) {
-  if (!romanization) return <>{text}</>;
-  return (
-    <span className={styles.romanized} title={romanization} tabIndex={0}>
-      {text}
-    </span>
-  );
-}
-
 /**
  * The verb's heading: its infinitive and, where the course authors one, its
  * English gloss ("to buy") beneath it. `titleId` labels the popover.
@@ -56,7 +47,7 @@ export function VerbFormsHeading({ entry, titleId }: { entry: VerbIndexEntry; ti
   return (
     <div className={styles.heading}>
       <h2 id={titleId} className={styles.title} dir="rtl" lang="fa">
-        {entry.infinitive}
+        <RomanizedForm text={entry.infinitive} romanization={entry.infinitiveRomanization ?? null} />
       </h2>
       {entry.gloss && (
         <p className={styles.gloss} lang="en">

@@ -198,6 +198,17 @@ export interface LexemeIndexEntry {
   audio?: AudioMap | null;
   /** The word said slowly, by voice id. Missing or null when no voice has a slow take. */
   slowAudio?: SlowAudioMap | null;
+  /** True when no exercise teaches the word (API_SPEC.md §2.4): search finds it, no unit lists it. Missing on an index published before 2026-12-11, meaning false. */
+  auxiliary?: boolean;
+  /** The word in the other register (گرون for گران), for the word-forms view. Missing or null when there are none. */
+  counterparts?: LexemeCounterpart[] | null;
+}
+
+/** A lexeme's form in the other register (API_SPEC.md §2.4). */
+export interface LexemeCounterpart {
+  form: string;
+  register: "spoken" | "written";
+  romanization: string | null;
 }
 
 export type VerbForm = "infinitive" | "conjugated" | "modal" | "copula" | "aux" | "idiom";
@@ -231,6 +242,12 @@ export interface VerbIndexEntry {
   table: Partial<Record<VerbTense, Partial<Record<VerbPerson, VerbCell>>>>;
   /** The infinitive's English meaning ("to buy"); absent or null where the course authors none (API_SPEC.md §2.4). */
   gloss?: string | null;
+  /** The infinitive, prefix, stems and principal parts in Latin letters, all null together where the course authors no romanized stems; absent before 2026-12-11. */
+  infinitiveRomanization?: string | null;
+  prefixRomanization?: string | null;
+  presentStemRomanization?: string | null;
+  pastStemRomanization?: string | null;
+  principalPartsRomanization?: string[] | null;
 }
 
 /** verbs.json itself: infinitive -> entry. */

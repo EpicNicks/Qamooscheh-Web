@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useBootstrap } from "../hooks/useBootstrap";
 import { useLexemeIndex, useCourseVocabulary, useVerbIndex } from "../hooks/useCourseContent";
 import { useStarredLexemes } from "../hooks/useStarredLexemes";
-import { matchesVocabQuery, matchingInfinitives } from "../domain/vocabSearch";
+import { matchesVocabQuery, matchingAuxiliary, matchingInfinitives } from "../domain/vocabSearch";
 import { getLanguageInfo } from "../domain/language";
 import { baseVerbOf, baseVerbTags, isBaseVerb } from "../domain/baseVerb";
 import { parseLexemeTag } from "../domain/lexemeTag";
@@ -12,6 +12,7 @@ import { SegmentedToggle } from "../components/common/SegmentedToggle";
 import { VocabTermCard } from "../components/vocabulary/VocabTermCard";
 import { DictionaryLookup } from "../components/vocabulary/DictionaryLookup";
 import { VerbFormsModal } from "../components/lesson/VerbFormsModal";
+import { WordFormsModal } from "../components/vocabulary/WordFormsModal";
 import type { LexemeIndexEntry, VerbIndexEntry } from "../types/content";
 import { Spinner } from "../components/common/Spinner";
 import { ErrorBanner } from "../components/common/ErrorBanner";
@@ -41,6 +42,7 @@ export function VocabularyReviewPage() {
   const verbIndex = useVerbIndex(course).data;
   const language = getLanguageInfo(course?.code)?.language ?? null;
   const [verbForms, setVerbForms] = useState<{ entry: VerbIndexEntry; anchor: HTMLElement } | null>(null);
+  const [wordForms, setWordForms] = useState<{ tag: string; entry: LexemeIndexEntry; anchor: HTMLElement } | null>(null);
 
   // The scope a given route arrives at (see App.tsx's three /vocabulary
   // entries). It's only the STARTING point — the toggle below is free to move
@@ -91,7 +93,15 @@ export function VocabularyReviewPage() {
     searching && scope !== "saved"
       ? matchingInfinitives(lexemeIndex.data, tags, query, language).map((tag) => ({ tag, entry: lexemeIndex.data![tag] }))
       : [];
-  const shown = [...matched, ...addedVerbs];
+  // Then words no exercise teaches (a synonym like درود), wherever verbs are added.
+  const addedAuxiliary =
+    searching && scope !== "saved"
+      ? matchingAuxiliary(lexemeIndex.data, [...tags, ...addedVerbs.map((v) => v.tag)], query, language).map((tag) => ({
+          tag,
+          entry: lexemeIndex.data![tag],
+        }))
+      : [];
+  const shown = [...matched, ...addedVerbs, ...addedAuxiliary];
 
   // An infinitive's forms in verbs.json, keyed by its written infinitive (its lemma, which publish sets to its own word).
   const verbEntryOf = (tag: string, entry: LexemeIndexEntry | undefined): VerbIndexEntry | null =>
@@ -197,6 +207,7 @@ export function VocabularyReviewPage() {
                     : null
                 }
                 onOpenVerbForms={isBaseVerb(entry) ? openVerbForms(verbEntryOf(tag, entry)) : null}
+                onOpenWordForms={entry.counterparts?.length ? (anchor) => setWordForms({ tag, entry, anchor }) : null}
               />
             );
           })}
@@ -212,6 +223,17 @@ export function VocabularyReviewPage() {
           }}
           onPointerEnter={() => {}}
           onPointerLeave={() => {}}
+        />
+      )}
+      {wordForms && (
+        <WordFormsModal
+          tag={wordForms.tag}
+          entry={wordForms.entry}
+          anchorEl={wordForms.anchor}
+          onClose={() => {
+            wordForms.anchor.focus({ preventScroll: true });
+            setWordForms(null);
+          }}
         />
       )}
     </div>

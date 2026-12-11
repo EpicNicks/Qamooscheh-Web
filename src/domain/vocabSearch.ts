@@ -44,9 +44,33 @@ export function persianRomanizationVariant(folded: string): string {
 export function matchesVocabQuery(tag: string, entry: LexemeIndexEntry, query: string, language?: string | null): boolean {
   const needle = foldForSearch(query);
   if (needle === "") return true;
-  const romanization = entry.romanization ?? "";
-  if ([parseLexemeTag(tag).surface, entry.gloss, romanization].some((field) => foldForSearch(field).includes(needle))) return true;
-  return language === "fa" && romanization !== "" && persianRomanizationVariant(foldForSearch(romanization)).includes(persianRomanizationVariant(needle));
+  // A word's other forms (counterparts, spellings, half-space variants) and its counterparts' romanizations find it too.
+  const romanizations = [entry.romanization, ...(entry.counterparts ?? []).map((c) => c.romanization)].filter((r): r is string => !!r);
+  if ([parseLexemeTag(tag).surface, entry.gloss, ...(entry.forms ?? []), ...romanizations].some((field) => foldForSearch(field).includes(needle))) return true;
+  return language === "fa" && romanizations.some((r) => persianRomanizationVariant(foldForSearch(r)).includes(persianRomanizationVariant(needle)));
+}
+
+/** Verb forms an auxiliary word may be but search leaves out: their base verb is listed instead. */
+const INFLECTED_VERB_FORMS = new Set(["conjugated", "copula", "aux"]);
+
+/**
+ * The course's auxiliary words (taught by no exercise: a synonym like درود)
+ * that match [query] and aren't in [excludedTags], in index order (ledger
+ * lexeme-auxiliary search-adds-auxiliary). Conjugated, copula and aux verb
+ * forms are left out. A blank query adds nothing.
+ */
+export function matchingAuxiliary(
+  lexemeIndex: LexemeIndex | null | undefined,
+  excludedTags: readonly string[],
+  query: string,
+  language?: string | null,
+): string[] {
+  if (!lexemeIndex || foldForSearch(query) === "") return [];
+  const excluded = new Set(excludedTags);
+  return Object.entries(lexemeIndex)
+    .filter(([tag, entry]) =>
+      entry.auxiliary === true && !excluded.has(tag) && !INFLECTED_VERB_FORMS.has(entry.verbForm ?? "") && matchesVocabQuery(tag, entry, query, language))
+    .map(([tag]) => tag);
 }
 
 /**

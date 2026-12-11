@@ -11,24 +11,52 @@
   gap: var(--space-2);
 }
 
-/* Outlined pills, quieter than the feedback box above them. */
+/* Real buttons (ledger register-answer-buttons-look): a filled face, a
+   border with a deeper bottom edge, and a pressed state while open, so they
+   read as actions, never as a caption about the learner's answer. */
 .button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  border-bottom-width: 4px;
   background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.button:hover,
-.button[aria-expanded="true"] {
-  color: var(--color-text);
+.button:hover {
   border-color: var(--color-text-muted);
+}
+
+.button:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-current);
+  outline-offset: 2px;
+}
+
+.button[aria-expanded="true"] {
+  border-color: var(--color-current);
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active,
+  .button[aria-expanded="true"] {
+    transform: none;
+  }
 }
 
 /* One revealed answer, captioned with which one it is. */
