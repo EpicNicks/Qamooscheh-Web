@@ -21,11 +21,32 @@ export function foldForSearch(text: string): string {
     .trim();
 }
 
-/** Whether a word matches [query] in its written form, gloss or romanization; a blank query matches everything. */
-export function matchesVocabQuery(tag: string, entry: LexemeIndexEntry, query: string): boolean {
+/**
+ * Rewrites folded Latin text so common ways of spelling Persian in Latin
+ * letters meet the course's scheme (ledger vocab-search
+ * search-romanization-variants): apostrophes are dropped, oo and ou become u,
+ * q becomes gh and x becomes kh, so "doost" finds "dūst". Applied to a copy of
+ * the query and of each romanization only; never to the search box itself.
+ */
+export function persianRomanizationVariant(folded: string): string {
+  return folded
+    .replace(/['’ʼʿ]/g, "")
+    .replace(/o[ou]/g, "u")
+    .replace(/q/g, "gh")
+    .replace(/x/g, "kh");
+}
+
+/**
+ * Whether a word matches [query] in its written form, gloss or romanization; a
+ * blank query matches everything. On a Persian course ([language] "fa") the
+ * romanization also matches common Latin spellings (persianRomanizationVariant).
+ */
+export function matchesVocabQuery(tag: string, entry: LexemeIndexEntry, query: string, language?: string | null): boolean {
   const needle = foldForSearch(query);
   if (needle === "") return true;
-  return [parseLexemeTag(tag).surface, entry.gloss, entry.romanization ?? ""].some((field) => foldForSearch(field).includes(needle));
+  const romanization = entry.romanization ?? "";
+  if ([parseLexemeTag(tag).surface, entry.gloss, romanization].some((field) => foldForSearch(field).includes(needle))) return true;
+  return language === "fa" && romanization !== "" && persianRomanizationVariant(foldForSearch(romanization)).includes(persianRomanizationVariant(needle));
 }
 
 /**
@@ -34,10 +55,15 @@ export function matchesVocabQuery(tag: string, entry: LexemeIndexEntry, query: s
  * met as taught words, so they can be opened for their forms. A blank query
  * adds nothing.
  */
-export function matchingInfinitives(lexemeIndex: LexemeIndex | null | undefined, taughtTags: readonly string[], query: string): string[] {
+export function matchingInfinitives(
+  lexemeIndex: LexemeIndex | null | undefined,
+  taughtTags: readonly string[],
+  query: string,
+  language?: string | null,
+): string[] {
   if (!lexemeIndex || foldForSearch(query) === "") return [];
   const taught = new Set(taughtTags);
   return Object.entries(lexemeIndex)
-    .filter(([tag, entry]) => isBaseVerb(entry) && !taught.has(tag) && matchesVocabQuery(tag, entry, query))
+    .filter(([tag, entry]) => isBaseVerb(entry) && !taught.has(tag) && matchesVocabQuery(tag, entry, query, language))
     .map(([tag]) => tag);
 }

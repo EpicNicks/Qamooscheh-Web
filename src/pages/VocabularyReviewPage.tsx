@@ -4,6 +4,7 @@ import { useBootstrap } from "../hooks/useBootstrap";
 import { useLexemeIndex, useCourseVocabulary, useVerbIndex } from "../hooks/useCourseContent";
 import { useStarredLexemes } from "../hooks/useStarredLexemes";
 import { matchesVocabQuery, matchingInfinitives } from "../domain/vocabSearch";
+import { getLanguageInfo } from "../domain/language";
 import { baseVerbOf, baseVerbTags, isBaseVerb } from "../domain/baseVerb";
 import { parseLexemeTag } from "../domain/lexemeTag";
 import { lessonVocab, unitVocabTags, courseVocabTags } from "../domain/courseVocabulary";
@@ -38,6 +39,7 @@ export function VocabularyReviewPage() {
   const vocabulary = useCourseVocabulary(course);
   const starred = useStarredLexemes(course?.code);
   const verbIndex = useVerbIndex(course).data;
+  const language = getLanguageInfo(course?.code)?.language ?? null;
   const [verbForms, setVerbForms] = useState<{ entry: VerbIndexEntry; anchor: HTMLElement } | null>(null);
 
   // The scope a given route arrives at (see App.tsx's three /vocabulary
@@ -81,13 +83,13 @@ export function VocabularyReviewPage() {
     .map((tag) => ({ tag, entry: lexemeIndex.data?.[tag] }))
     .filter((e): e is { tag: string; entry: NonNullable<typeof e.entry> } => e.entry != null);
   const searching = query.trim() !== "";
-  const matched = searching ? entries.filter((e) => matchesVocabQuery(e.tag, e.entry, query)) : entries;
+  const matched = searching ? entries.filter((e) => matchesVocabQuery(e.tag, e.entry, query, language)) : entries;
   // Outside Saved, a search also finds every verb in the course by its
   // infinitive, after the matching taught words, so any verb can be opened
   // for its forms.
   const addedVerbs =
     searching && scope !== "saved"
-      ? matchingInfinitives(lexemeIndex.data, tags, query).map((tag) => ({ tag, entry: lexemeIndex.data![tag] }))
+      ? matchingInfinitives(lexemeIndex.data, tags, query, language).map((tag) => ({ tag, entry: lexemeIndex.data![tag] }))
       : [];
   const shown = [...matched, ...addedVerbs];
 

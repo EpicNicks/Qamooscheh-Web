@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldForSearch, matchesVocabQuery, matchingInfinitives } from "./vocabSearch";
+import { foldForSearch, matchesVocabQuery, matchingInfinitives, persianRomanizationVariant } from "./vocabSearch";
 import type { LexemeIndex, LexemeIndexEntry } from "../types/content";
 
 const entry = (gloss: string, romanization: string | null = null) => ({ gloss, romanization }) as LexemeIndexEntry;
@@ -37,6 +37,39 @@ describe("matchesVocabQuery", () => {
   it("rejects words that match none of them", () => {
     expect(matchesVocabQuery("کتاب", book, "water")).toBe(false);
     expect(matchesVocabQuery("کتاب", entry("book"), "ket")).toBe(false);
+  });
+});
+
+describe("Persian romanization variants", () => {
+  const friend = entry("friend", "dūst");
+
+  it("rewrites common Latin spellings of Persian to the course's scheme", () => {
+    expect(persianRomanizationVariant("doost")).toBe("dust");
+    expect(persianRomanizationVariant("doust")).toBe("dust");
+    expect(persianRomanizationVariant("qabl")).toBe("ghabl");
+    expect(persianRomanizationVariant("xub")).toBe("khub");
+    expect(persianRomanizationVariant("ba'd")).toBe("bad");
+  });
+
+  it("finds a word typed the common way on a Persian course", () => {
+    expect(matchesVocabQuery("دوست", friend, "doost", "fa")).toBe(true);
+    expect(matchesVocabQuery("دوست", friend, "doust", "fa")).toBe(true);
+    expect(matchesVocabQuery("قبل", entry("before", "ghabl"), "qabl", "fa")).toBe(true);
+    expect(matchesVocabQuery("حق", entry("right", "haqq"), "hagh", "fa")).toBe(true);
+    expect(matchesVocabQuery("خوب", entry("good", "khūb"), "xub", "fa")).toBe(true);
+    expect(matchesVocabQuery("بعد", entry("after", "ba'd"), "bad", "fa")).toBe(true);
+  });
+
+  it("keeps every plain match", () => {
+    expect(matchesVocabQuery("دوست", friend, "dust", "fa")).toBe(true);
+    expect(matchesVocabQuery("حق", entry("right", "haqq"), "haqq", "fa")).toBe(true);
+  });
+
+  it("leaves the gloss, other courses and doubled long vowels alone", () => {
+    expect(matchesVocabQuery("غذا", entry("food", "ghazā"), "fud", "fa")).toBe(false);
+    expect(matchesVocabQuery("دوست", friend, "doost")).toBe(false);
+    expect(matchesVocabQuery("さようなら", entry("goodbye", "sayounara"), "sayunara", "ja")).toBe(false);
+    expect(matchesVocabQuery("سلام", entry("hello", "salām"), "salaam", "fa")).toBe(false);
   });
 });
 
