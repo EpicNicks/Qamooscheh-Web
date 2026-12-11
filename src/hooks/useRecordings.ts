@@ -10,7 +10,7 @@ import { usePrefs } from "./usePrefs";
 import { useLocalAppPref } from "./useLocalAppPref";
 import { useAudioIndex, useLexemeIndex } from "./useCourseContent";
 import { contentUrl } from "../api/content";
-import { exerciseVoice, lineVoice, pickRecording, pickSlowRecording, wordRecording, type ShuffleExercise, type VoiceChoice } from "../domain/recordings";
+import { exerciseVoice, lineVoice, pickRecording, pickSlowRecording, wordRecordings, type ShuffleExercise, type VoiceChoice } from "../domain/recordings";
 import { ExerciseVoiceScope } from "./exerciseVoiceScope";
 import type { AudioMap, SlowAudioMap } from "../types/content";
 
@@ -28,8 +28,8 @@ export interface Recordings {
   slowPhraseUrl: (audio: AudioMap | null | undefined, slowAudio: SlowAudioMap | null | undefined, speaker?: string | null) => string | null;
   /** The same take as phraseUrl, as its version-root-relative path — what an exercise report cites. */
   phrasePath: (audio: AudioMap | null | undefined, speaker?: string | null) => string | null;
-  /** URL of one written word's recording (a word-bank tile), or null — see wordRecording for how the word is found. */
-  wordUrl: (text: string, exerciseTags: readonly string[]) => string | null;
+  /** URLs of one written word's recordings (a word-bank tile, a hovered word), best first: play the first and fall through on a failed load. Empty when none; see wordRecordings for how the word is found. */
+  wordUrls: (text: string, exerciseTags: readonly string[]) => string[];
 }
 
 /**
@@ -67,6 +67,8 @@ export function useRecordings(exercise?: ShuffleExercise | null): Recordings {
         preferredVoice: shuffled ?? preferredVoice,
         defaultVoice: audioIndex?.voices[0]?.id ?? null,
         speakerVoices,
+        // Selected voice, then the shuffled one (or the other way round), then the course's voices in audio.json order.
+        fallbackVoices: [...(shuffled && preferredVoice ? [preferredVoice] : []), ...(audioIndex?.voices.map((v) => v.id) ?? [])],
       };
     },
     [preferredVoice, shuffleVoices, questionVoice, audioIndex, voicesOf],
@@ -79,7 +81,10 @@ export function useRecordings(exercise?: ShuffleExercise | null): Recordings {
       slowPhraseUrl: (audio, slowAudio, speaker) => toUrl(pickSlowRecording(audio, slowAudio, choiceFor(audio, speaker))),
       phrasePath: (audio, speaker) => pickRecording(audio, choiceFor(audio, speaker)),
       // Outside a question a word has no one recording to draw by, so it keeps the learner's own choice.
-      wordUrl: (text, exerciseTags) => toUrl(wordRecording(text, exerciseTags, lexemeIndex, choiceFor(null))),
+      wordUrls: (text, exerciseTags) =>
+        wordRecordings(text, exerciseTags, lexemeIndex, choiceFor(null))
+          .map(toUrl)
+          .filter((url): url is string => !!url),
     };
   }, [course, choiceFor, lexemeIndex]);
 }

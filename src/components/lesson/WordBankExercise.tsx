@@ -267,9 +267,9 @@ export function WordBankExercise({
     const speechLang = getLanguageInfo(courseCode)?.speechLang;
     const text = tiles[tileIndex];
     if (!speakTiles || !speechLang || getSpeechLang(courseCode, text) !== speechLang) return;
-    const url = recordings.wordUrl(text, exercise.tags);
+    const [url = null, ...fallbackUrls] = recordings.wordUrls(text, exercise.tags);
     if (!url && !hasVoiceFor(speechLang)) return;
-    stopTileAudio.current = play({ url, text, speechLang }).stop;
+    stopTileAudio.current = play({ url, fallbackUrls, text, speechLang }).stop;
   }
   // Which row the tile being dragged started in: a drag only counts as
   // picking a tile (and speaks it) when it carries a bank tile into the

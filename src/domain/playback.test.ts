@@ -99,6 +99,24 @@ describe("play", () => {
     expect(spoken).toEqual(["سلام"]);
   });
 
+  it("tries the next voice's take when a recording fails to load, and reads aloud only after the last", () => {
+    play({ url: "https://cdn/a.mp3", fallbackUrls: ["https://cdn/b.mp3", "https://cdn/c.mp3"], text: "سلام", speechLang: "fa-IR" });
+    FakeAudio.instances[0].onerror!();
+    expect(FakeAudio.instances.map((a) => a.src)).toEqual(["https://cdn/a.mp3", "https://cdn/b.mp3"]);
+    expect(spoken).toEqual([]);
+    FakeAudio.instances[1].onerror!();
+    FakeAudio.instances[2].onerror!();
+    expect(spoken).toEqual(["سلام"]);
+  });
+
+  it("plays only the first recording when it loads", () => {
+    const onEnd = vi.fn();
+    play({ url: "https://cdn/a.mp3", fallbackUrls: ["https://cdn/b.mp3"], text: "سلام", speechLang: "fa-IR" }, onEnd);
+    FakeAudio.instances[0].onended!();
+    expect(FakeAudio.instances).toHaveLength(1);
+    expect(onEnd).toHaveBeenCalledWith(true);
+  });
+
   it("ends at once, playing nothing, with no recording and no speech language", () => {
     const onEnd = vi.fn();
     play({ url: null, text: "سلام", speechLang: null }, onEnd);

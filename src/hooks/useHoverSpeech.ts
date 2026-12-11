@@ -61,9 +61,9 @@ export function useHoverSpeech(tags: readonly string[] = NO_TAGS): WordSpeech | 
           if (!speechLang) return;
           const native = speechLang === courseLang;
           if (native ? !speakNative : !speakEnglish) return;
-          const url = native ? recordings.wordUrl(word, tags) : null;
+          const [url = null, ...fallbackUrls] = native ? recordings.wordUrls(word, tags) : [];
           if (!url && !hasVoiceFor(speechLang)) return;
-          play({ url, text: word, speechLang });
+          play({ url, fallbackUrls, text: word, speechLang });
         }, DWELL_MS);
         pending = { timer, owner };
       },

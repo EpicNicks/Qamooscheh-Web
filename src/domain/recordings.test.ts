@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exerciseVoice, isPlayable, lineVoice, pickRecording, pickSlowRecording, wordRecording } from "./recordings";
+import { exerciseVoice, isPlayable, lineVoice, pickRecording, pickSlowRecording, recordingCandidates, wordRecording, wordRecordings } from "./recordings";
 import type { LexemeIndex, LexemeIndexEntry } from "../types/content";
 
 const NO_PREFERENCE = { preferredVoice: null, defaultVoice: "setareh" };
@@ -31,6 +31,33 @@ describe("pickRecording", () => {
   it("is null when nothing is recorded", () => {
     expect(pickRecording(null, NO_PREFERENCE)).toBeNull();
     expect(pickRecording({ setareh: [] }, NO_PREFERENCE)).toBeNull();
+  });
+});
+
+describe("recordingCandidates (who plays a line, then who stands in)", () => {
+  const audio = { hooman: ["h0.mp3"], ali: ["a0.mp3"], setareh: ["s0.mp3"], maryam: ["m0.mp3"] };
+  const course = ["setareh", "maryam", "hooman", "ali"];
+
+  it("plays the selected voice, then the shuffled one, then the course's voices in audio.json order", () => {
+    // A shuffled draw (ali) plays first; the learner's pick (hooman) stands in for it.
+    const choice = { preferredVoice: "ali", defaultVoice: "setareh", fallbackVoices: ["hooman", ...course] };
+    expect(recordingCandidates(audio, choice)).toEqual(["a0.mp3", "h0.mp3", "s0.mp3", "m0.mp3"]);
+  });
+
+  it("skips a voice that didn't record the line and plays the first course voice that did", () => {
+    const choice = { preferredVoice: "ali", defaultVoice: "setareh", fallbackVoices: ["hooman", ...course] };
+    expect(recordingCandidates({ maryam: ["m0.mp3"], hooman: ["h0.mp3"] }, choice)).toEqual(["h0.mp3", "m0.mp3"]);
+    expect(recordingCandidates({ maryam: ["m0.mp3"] }, choice)).toEqual(["m0.mp3"]);
+    expect(pickRecording({ maryam: ["m0.mp3"], ali: [] }, choice)).toBe("m0.mp3");
+  });
+
+  it("ends with a voice the course doesn't list, so a recording is never left unplayed", () => {
+    expect(recordingCandidates({ zahra: ["z0.mp3"] }, { preferredVoice: "ali", defaultVoice: "setareh", fallbackVoices: course })).toEqual(["z0.mp3"]);
+  });
+
+  it("is empty when nothing is recorded", () => {
+    expect(recordingCandidates(null, NO_PREFERENCE)).toEqual([]);
+    expect(recordingCandidates({ setareh: [] }, NO_PREFERENCE)).toEqual([]);
   });
 });
 
@@ -138,6 +165,17 @@ describe("wordRecording", () => {
 
   it("matches another written form of a lexeme", () => {
     expect(wordRecording("‌ام", [], index, NO_PREFERENCE)).toBe("am.mp3");
+  });
+
+  it("plays a word the chosen voice didn't record in a voice that did", () => {
+    const words: LexemeIndex = { "کتاب<n>": entry({ maryam: ["book-m.mp3"], setareh: ["book-s.mp3"] }) };
+    const choice = { preferredVoice: "hooman", defaultVoice: "setareh", fallbackVoices: ["setareh", "maryam"] };
+    expect(wordRecordings("کتاب", [], words, choice)).toEqual(["book-s.mp3", "book-m.mp3"]);
+    expect(wordRecordings("کتاب", [], words, { ...choice, fallbackVoices: ["maryam", "setareh"] })).toEqual(["book-m.mp3", "book-s.mp3"]);
+  });
+
+  it("lists the tagged sense's takes before another sense's", () => {
+    expect(wordRecordings("شیر", ["شیر<n><lion>"], index, NO_PREFERENCE)).toEqual(["lion.mp3", "milk.mp3"]);
   });
 
   it("is null for an unrecorded word or a word with endings attached", () => {

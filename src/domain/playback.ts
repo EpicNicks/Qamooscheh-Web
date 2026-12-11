@@ -8,6 +8,8 @@ import { speak } from "./tts";
 export interface PlaybackRequest {
   /** Absolute URL of the recording, or null to go straight to text-to-speech. */
   url: string | null;
+  /** Recordings to try in turn when `url` won't load (the same line in the course's other voices), before text-to-speech. */
+  fallbackUrls?: readonly string[];
   /** What text-to-speech reads when there's no playable recording. */
   text: string;
   /** BCP-47 tag for text-to-speech (domain/language.ts). Null means no fallback: without a recording, nothing plays. */
@@ -49,7 +51,7 @@ export function play(request: PlaybackRequest, onEnd: (completed: boolean) => vo
   };
 }
 
-function start({ url, text, speechLang, rate = 1 }: PlaybackRequest, onEnd: (completed: boolean) => void): { stop: () => void } {
+function start({ url, fallbackUrls = [], text, speechLang, rate = 1 }: PlaybackRequest, onEnd: (completed: boolean) => void): { stop: () => void } {
   let ended = false;
   const finish = (completed = false) => {
     if (ended) return;
@@ -70,17 +72,31 @@ function start({ url, text, speechLang, rate = 1 }: PlaybackRequest, onEnd: (com
     else finish();
   };
 
-  if (url) {
-    audio = new Audio(url);
+  const urls = [...new Set([url, ...fallbackUrls].filter((u): u is string => !!u))];
+  const playFrom = (index: number) => {
+    if (stopped) return;
+    if (index >= urls.length) {
+      audio = null;
+      fallback();
+      return;
+    }
+    const current = new Audio(urls[index]);
+    audio = current;
     // Pitch is preserved by default: slowed, a voice still sounds like itself.
-    audio.playbackRate = rate;
-    audio.onended = () => finish(true);
-    audio.onerror = fallback;
-    // Autoplay blocked, or the source failed before onerror fired: read it instead.
-    audio.play().catch(fallback);
-  } else {
-    fallback();
-  }
+    current.playbackRate = rate;
+    current.onended = () => finish(true);
+    // A file that won't load gives way to the next voice's take, and the last to text-to-speech.
+    let failed = false;
+    const next = () => {
+      if (failed || audio !== current) return;
+      failed = true;
+      playFrom(index + 1);
+    };
+    current.onerror = next;
+    // Autoplay blocked, or the source failed before onerror fired.
+    current.play().catch(next);
+  };
+  playFrom(0);
 
   return {
     stop: () => {

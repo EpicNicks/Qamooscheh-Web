@@ -16,6 +16,14 @@ export interface VoiceChoice {
   defaultVoice: string | null;
   /** The line's speaker's voices (audio.json `speakers`), when it has a speaker. Empty means any voice. */
   speakerVoices?: readonly string[] | null;
+  /**
+   * Who to try next when neither of those recorded the line, best first: the
+   * learner's own pick when a shuffled draw stood in for it as
+   * `preferredVoice`, then audio.json's voices in their listed order. A voice
+   * the recording lacks is skipped; after these come any other voice that has
+   * one, so a recording is never left unplayed.
+   */
+  fallbackVoices?: readonly string[] | null;
 }
 
 /**
@@ -116,30 +124,44 @@ export function lineVoice(audio: AudioMap | null | undefined, speakerVoices: rea
 }
 
 /**
+ * Every voice that recorded `audio`, in the order to play them: the line's
+ * speaker's voices (the preferred one first) when it has a speaker, then the
+ * voice chosen for it (`preferredVoice`: the learner's, or a shuffled draw),
+ * then `fallbackVoices`, the course default, and last any other voice the
+ * recording lists, in the order it lists them. Empty when nothing usable is
+ * recorded. Every client orders voices this way (features.yaml's
+ * audio-recordings-voices, recording-voice-fallback).
+ */
+export function recordingVoices(audio: AudioMap | null | undefined, choice: VoiceChoice): string[] {
+  if (!audio) return [];
+  const has = (voice: string | null | undefined): voice is string => !!voice && !!audio[voice]?.[0];
+  const speakerVoices = choice.speakerVoices ?? [];
+  const order: (string | null | undefined)[] = [];
+  if (speakerVoices.length > 0) {
+    if (choice.preferredVoice && speakerVoices.includes(choice.preferredVoice)) order.push(choice.preferredVoice);
+    order.push(...speakerVoices);
+  }
+  order.push(choice.preferredVoice, ...(choice.fallbackVoices ?? []), choice.defaultVoice, ...Object.keys(audio));
+  return [...new Set(order.filter(has))];
+}
+
+/**
  * The voice whose first take is played for `audio`, or null when nothing
  * usable is recorded. Always a voice's FIRST take — the one the publisher says
  * to play when the client doesn't pick.
  */
 export function pickRecordingVoice(audio: AudioMap | null | undefined, choice: VoiceChoice): string | null {
-  if (!audio) return null;
-  const has = (voice: string | null | undefined): voice is string => !!voice && !!audio[voice]?.[0];
-
-  const speakerVoices = choice.speakerVoices ?? [];
-  if (speakerVoices.length > 0) {
-    if (choice.preferredVoice && speakerVoices.includes(choice.preferredVoice) && has(choice.preferredVoice)) return choice.preferredVoice;
-    const own = speakerVoices.find(has);
-    if (own) return own;
-  }
-
-  if (has(choice.preferredVoice)) return choice.preferredVoice;
-  if (has(choice.defaultVoice)) return choice.defaultVoice;
-  return Object.keys(audio).find(has) ?? null;
+  return recordingVoices(audio, choice)[0] ?? null;
 }
 
 /** The path of the take to play, relative to the version root, or null when nothing usable is recorded. */
 export function pickRecording(audio: AudioMap | null | undefined, choice: VoiceChoice): string | null {
-  const voice = pickRecordingVoice(audio, choice);
-  return voice && audio ? audio[voice][0] : null;
+  return recordingCandidates(audio, choice)[0] ?? null;
+}
+
+/** Each voice's first take, in recordingVoices' order: what to play, then what to try if that file won't load. */
+export function recordingCandidates(audio: AudioMap | null | undefined, choice: VoiceChoice): string[] {
+  return [...new Set(recordingVoices(audio, choice).map((voice) => audio![voice][0]))];
 }
 
 /**
@@ -158,31 +180,44 @@ function sameWord(a: string, b: string): boolean {
 }
 
 /**
- * The recording of one word as it's written on screen — a word-bank tile —
- * or null. The exercise's own tags are tried before the rest of the course's
- * lexemes, so a homograph resolves to the sense this exercise is about; a
- * distractor tile, which no tag names, is found course-wide. A tile with
- * endings attached (مادرم) is no lexeme's spelling, so it has no recording and
- * the caller reads it with text-to-speech instead.
+ * The recordings of one word as it's written on screen (a word-bank tile, a
+ * hovered or tapped word), best first; empty when none. The exercise's own
+ * tags are tried before the rest of the course's lexemes, so a homograph
+ * resolves to the sense this exercise is about; a distractor tile, which no tag
+ * names, is found course-wide. Each matching lexeme gives its takes in
+ * recordingVoices' order, so a word the chosen voice didn't record plays in
+ * another voice that did. A tile with endings attached (مادرم) is no lexeme's
+ * spelling, so it has no recording and the caller reads it with
+ * text-to-speech instead.
  */
+export function wordRecordings(
+  text: string,
+  exerciseTags: readonly string[],
+  lexemeIndex: LexemeIndex | null | undefined,
+  choice: VoiceChoice,
+): string[] {
+  if (!lexemeIndex) return [];
+  const word = text.trim();
+  if (!word) return [];
+
+  const found: string[] = [];
+  const candidates = [...new Set([...exerciseTags, ...Object.keys(lexemeIndex)])];
+  for (const tag of candidates) {
+    const entry = lexemeIndex[tag];
+    if (!entry?.audio) continue;
+    const spellings = [parseLexemeTag(tag).surface, ...(entry.forms ?? [])];
+    if (!spellings.some((spelling) => sameWord(spelling, word))) continue;
+    for (const take of recordingCandidates(entry.audio, choice)) if (!found.includes(take)) found.push(take);
+  }
+  return found;
+}
+
+/** The first of wordRecordings, or null. */
 export function wordRecording(
   text: string,
   exerciseTags: readonly string[],
   lexemeIndex: LexemeIndex | null | undefined,
   choice: VoiceChoice,
 ): string | null {
-  if (!lexemeIndex) return null;
-  const word = text.trim();
-  if (!word) return null;
-
-  const candidates = [...exerciseTags, ...Object.keys(lexemeIndex)];
-  for (const tag of candidates) {
-    const entry = lexemeIndex[tag];
-    if (!entry?.audio) continue;
-    const spellings = [parseLexemeTag(tag).surface, ...(entry.forms ?? [])];
-    if (!spellings.some((spelling) => sameWord(spelling, word))) continue;
-    const recording = pickRecording(entry.audio, choice);
-    if (recording) return recording;
-  }
-  return null;
+  return wordRecordings(text, exerciseTags, lexemeIndex, choice)[0] ?? null;
 }
