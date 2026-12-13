@@ -1,83 +1,117 @@
+/* One full-width card per reveal, stacked. */
 .wrap {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-/* The icon buttons in one row, wrapping on a narrow screen. */
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+/* The verdict's colour tints every card: green after a right answer, red after a wrong one. */
+.success {
+  --reveal-accent: var(--color-success);
+  --reveal-open-bg: var(--color-success-bg);
 }
 
-/* Real buttons (ledger register-answer-buttons-look): a filled face, a
-   border with a deeper bottom edge, and a pressed state while open, so they
-   read as actions, never as a caption about the learner's answer. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
+.danger {
+  --reveal-accent: var(--color-danger);
+  --reveal-open-bg: var(--color-danger-bg);
+}
+
+/* Real buttons (ledger register-answer-buttons-look and
+   register-answer-accordions): a bordered, filled card in the verdict's
+   colour, so each reads as an action, never as a caption about the learner's
+   answer. Tinted while open. */
+.card {
+  border: 2px solid var(--reveal-accent);
   border-radius: var(--radius-md);
-  border: 2px solid var(--color-border);
-  border-bottom-width: 4px;
   background: var(--color-surface);
   color: var(--color-text);
+  overflow: hidden;
+}
+
+.card[data-open="true"] {
+  background: var(--reveal-open-bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+}
+
+/* The header: icon, label and chevron; the whole row toggles the card. */
+.toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: transparent;
+  color: var(--reveal-accent);
   font: inherit;
-  font-size: 0.9rem;
   font-weight: 700;
+  text-align: start;
   cursor: pointer;
 }
 
-.button:hover {
-  border-color: var(--color-text-muted);
+.toggle:hover {
+  background: color-mix(in srgb, var(--reveal-accent) 8%, transparent);
 }
 
-.button:active {
-  border-bottom-width: 2px;
-  transform: translateY(2px);
+.toggle:active {
+  background: color-mix(in srgb, var(--reveal-accent) 16%, transparent);
 }
 
-.button:focus-visible {
+.toggle:focus-visible {
   outline: 2px solid var(--color-current);
-  outline-offset: 2px;
+  outline-offset: -4px;
 }
 
-.button[aria-expanded="true"] {
-  border-color: var(--color-current);
-  border-bottom-width: 2px;
-  transform: translateY(2px);
-  background: var(--color-info-bg);
-  color: var(--color-info);
+.label {
+  flex: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .button:active,
-  .button[aria-expanded="true"] {
-    transform: none;
-  }
+.chevron {
+  transition: transform 0.2s ease;
 }
 
-/* One revealed answer, captioned with which one it is. */
-.revealed {
+.card[data-open="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+/* The play button, beside the header behind a thin rule. */
+.play {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 var(--space-2);
+  border-inline-start: 1px solid color-mix(in srgb, var(--reveal-accent) 40%, transparent);
+}
+
+/* What the card opens to. */
+.body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 0.9rem;
+  padding: 0 var(--space-3) var(--space-3);
+  animation: open 0.2s ease;
 }
 
-/* The revealed answer's label, small above it. */
-.heading {
-  margin: 0;
-  font-size: 0.8em;
-  font-weight: 400;
-  color: var(--color-text-muted);
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+
+  .body {
+    animation: none;
+  }
 }
 
 .line > p {

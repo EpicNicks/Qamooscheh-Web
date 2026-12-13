@@ -189,3 +189,12 @@ export function TargetIcon({ size = "1em", className }: IconProps) {
     </svg>
   );
 }
+
+/** Material Icons "Expand More" (a down chevron) — an answer reveal's accordion marker, turned up while it's open (AnswerReveals). */
+export function ExpandMoreIcon({ size = "1em", className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true">
+      <path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z" />
+    </svg>
+  );
+}

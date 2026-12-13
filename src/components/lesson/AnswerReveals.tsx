@@ -1,7 +1,8 @@
-import { useId, type ComponentType } from "react";
+import { useId, type ComponentType, type ReactNode } from "react";
 import { AnnotatedText } from "./AnnotatedText";
 import { SentenceRomanization } from "./SentenceRomanization";
-import { ForumIcon, SchoolIcon, TargetIcon, type IconProps } from "../common/icons";
+import { PlayAudioButton } from "./PlayAudioButton";
+import { ExpandMoreIcon, ForumIcon, SchoolIcon, TargetIcon, type IconProps } from "../common/icons";
 import { displayDirection } from "../../domain/annotation";
 import { EMPTY_HINT_MAP, PLAIN_TEXT, type TextDisplaySettings, type WordHint } from "../../domain/romanization";
 import { revealActionLabel, revealPanelId, type AnswerReveal, type AnswerRevealKind } from "../../domain/answerReveals";
@@ -13,13 +14,26 @@ const ICON: Record<AnswerRevealKind, ComponentType<IconProps>> = {
   informal: ForumIcon,
 };
 
+/** A reveal's play button: what it plays, and whether that's playing now (PlayAudioButton). */
+export interface RevealPlayer {
+  status: "idle" | "playing";
+  play: () => void;
+  playSlow?: () => void;
+}
+
 export interface AnswerRevealsProps {
   /** domain/answerReveals.ts's answerReveals, in display order — renders nothing when empty. */
   reveals: readonly AnswerReveal[];
   /** Which are open. */
   open: ReadonlySet<AnswerRevealKind>;
   onToggle: (reveal: AnswerReveal) => void;
-  /** Prefix for the opened elements' ids (revealPanelId), so each button points at what it opened. */
+  /** The play button beside a reveal, or null for none (it has no recording). Omit for no play buttons at all. */
+  playerFor?: (reveal: AnswerReveal) => RevealPlayer | null;
+  /** What the open Closest answer card shows (AnswerFeedback's closest answer, Also accepted and Your answer). Without it, the closest answer's own text. */
+  closestBody?: ReactNode;
+  /** The verdict the cards are tinted with: green after a right answer, red after a wrong one. */
+  tone?: "success" | "danger";
+  /** Prefix for the opened panels' ids (revealPanelId), so each header points at what it opened. */
   idBase?: string;
   hintMap?: ReadonlyMap<string, WordHint>;
   textSettings?: TextDisplaySettings;
@@ -27,57 +41,74 @@ export interface AnswerRevealsProps {
 }
 
 /**
- * The "Closest answer" / "Textbook answer" / "Informal answer" icon buttons
- * under an answer's feedback (issue #167), and the textbook and informal
- * answers once opened, each under a heading with its label. The closest
- * answer opens in the feedback box itself (AnswerFeedback). Free: revealing
- * changes no XP, attempt or schedule and sends nothing.
+ * The "Closest answer" / "Textbook answer" / "Informal answer" reveals under
+ * an answer's feedback (issue #167), each a full-width accordion stacked one
+ * per row: its header opens the answer inside the same card, and a play
+ * button beside the header plays that answer when it has a recording
+ * (ledger register-answer-accordions). Free: revealing changes no XP,
+ * attempt or schedule and sends nothing.
  */
-export function AnswerReveals({ reveals, open, onToggle, idBase: givenIdBase, hintMap = EMPTY_HINT_MAP, textSettings = PLAIN_TEXT, tags }: AnswerRevealsProps) {
+export function AnswerReveals({
+  reveals,
+  open,
+  onToggle,
+  playerFor,
+  closestBody,
+  tone = "success",
+  idBase: givenIdBase,
+  hintMap = EMPTY_HINT_MAP,
+  textSettings = PLAIN_TEXT,
+  tags,
+}: AnswerRevealsProps) {
   const ownIdBase = useId();
   const idBase = givenIdBase ?? ownIdBase;
   if (reveals.length === 0) return null;
 
+  const answerLine = (text: string) => (
+    <div className={styles.line} dir={displayDirection(text, textSettings.display)}>
+      <SentenceRomanization text={text} authored={null} hintMap={hintMap} settings={textSettings} tags={tags} />
+      <span className={styles.text}>
+        <AnnotatedText text={text} hintMap={hintMap} settings={textSettings} tags={tags} />
+      </span>
+    </div>
+  );
+
   return (
-    <div className={styles.wrap}>
-      <div className={styles.buttons}>
-        {reveals.map((reveal) => {
-          const Icon = ICON[reveal.kind];
-          const expanded = open.has(reveal.kind);
-          return (
-            <button
-              key={reveal.kind}
-              type="button"
-              className={styles.button}
-              onClick={() => onToggle(reveal)}
-              aria-label={revealActionLabel(reveal.kind, expanded)}
-              aria-expanded={expanded}
-              aria-controls={expanded ? revealPanelId(idBase, reveal.kind) : undefined}
-            >
-              <Icon size="1.1em" />
-              <span>{reveal.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      {reveals
-        .filter((reveal) => reveal.kind !== "closest" && open.has(reveal.kind))
-        .map((reveal) => {
-          const id = revealPanelId(idBase, reveal.kind);
-          return (
-            <section key={reveal.kind} id={id} className={styles.revealed} aria-labelledby={`${id}-heading`}>
-              <h3 id={`${id}-heading`} className={styles.heading}>
-                {reveal.label}
-              </h3>
-              <div className={styles.line} dir={displayDirection(reveal.text, textSettings.display)}>
-                <SentenceRomanization text={reveal.text} authored={null} hintMap={hintMap} settings={textSettings} tags={tags} />
-                <span className={styles.text}>
-                  <AnnotatedText text={reveal.text} hintMap={hintMap} settings={textSettings} tags={tags} />
+    <div className={`${styles.wrap} ${tone === "danger" ? styles.danger : styles.success}`}>
+      {reveals.map((reveal) => {
+        const Icon = ICON[reveal.kind];
+        const expanded = open.has(reveal.kind);
+        const id = revealPanelId(idBase, reveal.kind);
+        const player = playerFor?.(reveal) ?? null;
+        return (
+          <div key={reveal.kind} className={styles.card} data-open={expanded}>
+            <div className={styles.header}>
+              <button
+                type="button"
+                className={styles.toggle}
+                onClick={() => onToggle(reveal)}
+                aria-label={revealActionLabel(reveal.kind, expanded)}
+                aria-expanded={expanded}
+                aria-controls={expanded ? id : undefined}
+              >
+                <Icon size="1.25em" />
+                <span className={styles.label}>{reveal.label}</span>
+                <ExpandMoreIcon size="1.5em" className={styles.chevron} />
+              </button>
+              {player && (
+                <span className={styles.play}>
+                  <PlayAudioButton status={player.status} onClick={player.play} onSlowClick={player.playSlow} />
                 </span>
-              </div>
-            </section>
-          );
-        })}
+              )}
+            </div>
+            {expanded && (
+              <section id={id} className={styles.body} aria-label={reveal.label}>
+                {reveal.kind === "closest" && closestBody !== undefined ? closestBody : answerLine(reveal.text)}
+              </section>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -69,7 +69,7 @@ export function StoryTranscript({
 
   const { answeredItem, feedback } = confirmation;
   const reportContext = useExerciseReportContext(answeredItem, feedback?.submittedText ?? null);
-  const playReveal = useRevealAudio(answeredItem?.exercise ?? null);
+  const revealAudio = useRevealAudio(answeredItem?.exercise ?? null);
   // The line still being asked has nothing submitted to cite.
   const askingReportContext = useExerciseReportContext(answeredItem ? null : current, null);
   // Everything before this ordinal has been answered AND confirmed — the
@@ -192,7 +192,7 @@ export function StoryTranscript({
                   tags={answeredItem.exercise.tags}
                   reportContext={reportContext}
                   reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer)}
-                  onReveal={playReveal}
+                  revealAudio={revealAudio}
                 />
                 <ExerciseRenderer
                   exercise={answeredItem.exercise}

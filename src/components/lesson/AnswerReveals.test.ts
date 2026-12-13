@@ -20,24 +20,44 @@ describe("AnswerReveals", () => {
     expect(render([])).toBe("");
   });
 
-  it("renders one icon button per reveal, in order, with its full label visible and a Show name", () => {
+  it("renders one full-width accordion per reveal, in order, closed, with its full label visible and a Show name", () => {
     const html = render([closest, textbook, informal]);
     expect(html.match(/<button/g)).toHaveLength(3);
-    expect(html.match(/<svg/g)).toHaveLength(3);
+    // Each header: the reveal's icon and the chevron.
+    expect(html.match(/<svg/g)).toHaveLength(6);
     expect(html.indexOf("Closest answer")).toBeLessThan(html.indexOf("Textbook answer"));
     expect(html.indexOf("Textbook answer")).toBeLessThan(html.indexOf("Informal answer"));
     expect(html).toContain('aria-label="Show the closest answer"');
     expect(html).toContain('aria-label="Show the textbook answer"');
     expect(html).toContain('aria-label="Show the informal answer"');
-    expect(html).toContain("<span>Textbook answer</span>");
+    expect(html).toContain(">Textbook answer</span>");
     expect(html.match(/aria-expanded="false"/g)).toHaveLength(3);
+    expect(html.match(/data-open="false"/g)).toHaveLength(3);
     expect(html).not.toContain("کتاب");
   });
 
-  it("leaves the open closest answer to the feedback box, and says Hide", () => {
-    const html = render([closest], ["closest"]);
+  it("opens the closest answer inside its own card, and says Hide", () => {
+    const html = renderToStaticMarkup(
+      createElement(AnswerReveals, { reveals: [closest], open: new Set(["closest"] as AnswerRevealKind[]), onToggle: () => {}, closestBody: createElement("p", null, "the closest body") }),
+    );
     expect(html).toContain('aria-label="Hide the closest answer"');
-    expect(html).not.toContain("کتاب");
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('data-open="true"');
+    expect(html).toContain("the closest body");
+  });
+
+  it("puts a play button beside each reveal that has a recording, and none beside one without", () => {
+    const html = renderToStaticMarkup(
+      createElement(AnswerReveals, {
+        reveals: [textbook, informal],
+        open: new Set<AnswerRevealKind>(),
+        onToggle: () => {},
+        playerFor: (reveal) => (reveal.kind === "textbook" ? { status: "idle", play: () => {} } : null),
+      }),
+    );
+    expect(html.match(/aria-label="Play audio"/g)).toHaveLength(1);
+    expect(html.indexOf("Play audio")).toBeGreaterThan(html.indexOf("Textbook answer"));
+    expect(html.indexOf("Play audio")).toBeLessThan(html.indexOf("Informal answer"));
   });
 });
 
@@ -45,7 +65,7 @@ describe("AnswerFeedback's reveals", () => {
   const feedback = (correct: boolean, reveals: AnswerReveal[]) =>
     html(createElement(AnswerFeedback, { correct, note: null, answer: ["کتاب دارم", "من کتاب دارم"], reveals }));
 
-  it("has no Reveal Answer? link after a wrong answer, only the Closest answer button, closed", () => {
+  it("has no Reveal Answer? link after a wrong answer, only the Closest answer accordion, closed", () => {
     const html = feedback(false, [closest]);
     expect(html).not.toContain("Reveal Answer");
     expect(html).toContain("Not quite.");
@@ -55,5 +75,23 @@ describe("AnswerFeedback's reveals", () => {
 
   it("shows no buttons after a right answer to unclassified content", () => {
     expect(feedback(true, [])).not.toContain("<button");
+  });
+});
+
+describe("AnswerFeedback's play button", () => {
+  const audio = { status: "idle" as const, play: () => {}, playSlow: () => {} };
+  const feedback = (correct: boolean, reveals: AnswerReveal[]) =>
+    html(createElement(AnswerFeedback, { correct, note: null, answer: ["کتاب دارم"], reveals, answerAudio: audio }));
+
+  it("sits on the Closest answer card after a wrong answer, not beside Not quite.", () => {
+    const html = feedback(false, [closest]);
+    expect(html.match(/aria-label="Play audio"/g)).toHaveLength(1);
+    expect(html.indexOf("Play audio")).toBeGreaterThan(html.indexOf("Closest answer"));
+  });
+
+  it("stays beside Correct! after a right answer", () => {
+    const html = feedback(true, [textbook]);
+    expect(html.match(/aria-label="Play audio"/g)).toHaveLength(1);
+    expect(html.indexOf("Play audio")).toBeLessThan(html.indexOf("Textbook answer"));
   });
 });
