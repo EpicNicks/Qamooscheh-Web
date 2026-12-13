@@ -20,7 +20,7 @@ import { SessionProgressBar } from "./SessionProgressBar";
 import { AnswerFeedback } from "./AnswerFeedback";
 import { describeAnswerRegister } from "../../domain/answerRegister";
 import { ReportIssue } from "./ReportIssue";
-import { answerReveals, closestRevealList } from "../../domain/answerReveals";
+import { answerRegisterLabel, answerReveals, answersInCourseLanguage, closestRevealList } from "../../domain/answerReveals";
 import { useRevealAudio } from "../../hooks/useRevealAudio";
 import { needsRetype, retypeMatches } from "../../domain/retype";
 import { useGrader } from "../../grader/useGrader";
@@ -155,6 +155,8 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
   const { answeredItem, feedback } = confirmation;
   if (answeredItem && feedback) {
     const hintMap = hintMapFor(answeredItem.exercise);
+    // An English answer says nothing about its register (ledger register-label).
+    const inCourseLanguage = answersInCourseLanguage(answeredItem.exercise, courseCode);
     const answerIsTokenized = answeredItem.exercise.type === "word_bank" || answeredItem.exercise.type === "match";
     // A wrong typed answer can be retyped correctly once more (issue #44). It
     // never changes the answer's grade, only earns retype XP via onRetype.
@@ -187,7 +189,8 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
               tags={answeredItem.exercise.tags}
               registerNote={feedback.correct ? describeAnswerRegister(answeredItem.exercise, feedback.submittedText, courseHintMap) : null}
               reportContext={reportContext}
-              reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer)}
+              reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer, inCourseLanguage)}
+              registerLabel={answerRegisterLabel(answeredItem.exercise, feedback.correct, feedback.submittedText, inCourseLanguage)}
               revealAudio={revealAudio}
             />
           </ExerciseVoiceScope.Provider>

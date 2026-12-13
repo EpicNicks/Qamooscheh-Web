@@ -4,6 +4,7 @@
 // nothing, costs nothing and is never sent to the server (API_SPEC.md §7,
 // "Closest answer" and "Answer registers").
 import { revealedAnswers, shownAnswerVariant, type VariantExercise } from "./answerVariants";
+import { getLanguageInfo, hasNativeScript } from "./language";
 import type { AnswerVariant } from "./answerFeedback";
 import type { AudioMap, ExerciseArtifact } from "../types/content";
 
@@ -19,6 +20,7 @@ export interface AnswerReveal {
 }
 
 type RevealExercise = VariantExercise & Pick<ExerciseArtifact, "textbookAnswer" | "textbookAnswerIndex" | "informalAnswer" | "informalAnswerIndex">;
+type RegisterExercise = VariantExercise & Pick<ExerciseArtifact, "answerRegisters">;
 
 export const REVEAL_LABEL: Record<AnswerRevealKind, string> = {
   closest: "Closest answer",
@@ -61,27 +63,54 @@ export function closestRevealList(exercise: VariantExercise, submittedText: stri
 /**
  * The reveal buttons for one answer's review, in display order: Closest
  * (a wrong answer only), then Textbook and Informal, each only when the
- * artifact names that answer. Existing content isn't classified yet, so a
- * right answer usually has none.
+ * artifact names that answer — except (ledger register-label):
+ * - an answer in the learner's own language (`inCourseLanguage` false, an
+ *   English translation) gets neither: its register is no news to them;
+ * - after a right answer, the one that is the answer they gave is left out,
+ *   since it would only show what they typed. answerRegisterLabel names it.
  */
 export function answerReveals(
   exercise: RevealExercise,
   correct: boolean,
   submittedText: string | undefined,
   graderClosest: AnswerVariant | null | undefined,
+  inCourseLanguage = true,
 ): AnswerReveal[] {
   const reveals: AnswerReveal[] = [];
   if (!correct) {
     const closest = closestAnswer(exercise, submittedText, graderClosest);
     if (closest.text) reveals.push({ kind: "closest", label: REVEAL_LABEL.closest, ...closest });
   }
-  if (exercise.textbookAnswer) {
+  if (!inCourseLanguage) return reveals;
+  const given = correct ? shownAnswerVariant(exercise, submittedText) : null;
+  const isGiven = (index: number | null | undefined, text: string) => !!given && (index != null ? index === given.index : text === given.text);
+  if (exercise.textbookAnswer && !isGiven(exercise.textbookAnswerIndex, exercise.textbookAnswer)) {
     reveals.push({ kind: "textbook", label: REVEAL_LABEL.textbook, index: exercise.textbookAnswerIndex ?? null, text: exercise.textbookAnswer });
   }
-  if (exercise.informalAnswer) {
+  if (exercise.informalAnswer && !isGiven(exercise.informalAnswerIndex, exercise.informalAnswer)) {
     reveals.push({ kind: "informal", label: REVEAL_LABEL.informal, index: exercise.informalAnswerIndex ?? null, text: exercise.informalAnswer });
   }
   return reveals;
+}
+
+/** Whether the exercise's answers are in the course's language (Persian script for fa) rather than the learner's own: false for a translation into English. */
+export function answersInCourseLanguage(exercise: Pick<ExerciseArtifact, "type" | "answer">, courseCode: string | null | undefined): boolean {
+  const language = getLanguageInfo(courseCode)?.language;
+  return !!language && hasNativeScript(language, exercise.answer.join(" "));
+}
+
+const REGISTER_LABEL: Record<string, string> = { formal: "Textbook", informal: "Informal", literal: "Literal" };
+
+/**
+ * The register of the answer the learner gave, as the label beside their XP
+ * (ledger register-label): "Textbook", "Informal" or "Literal". Null after a
+ * wrong answer, for an answer in the learner's own language, and when the
+ * variant they gave is unclassified.
+ */
+export function answerRegisterLabel(exercise: RegisterExercise, correct: boolean, submittedText: string | undefined, inCourseLanguage = true): string | null {
+  if (!correct || !inCourseLanguage) return null;
+  const register = exercise.answerRegisters?.[shownAnswerVariant(exercise, submittedText).index];
+  return (register && REGISTER_LABEL[register]) ?? null;
 }
 
 /**

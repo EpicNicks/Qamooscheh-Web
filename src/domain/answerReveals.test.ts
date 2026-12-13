@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerReveals, closestAnswer, closestRevealList, revealActionLabel, revealAudio } from "./answerReveals";
+import { answerRegisterLabel, answerReveals, answersInCourseLanguage, closestAnswer, closestRevealList, revealActionLabel, revealAudio } from "./answerReveals";
 import type { ExerciseArtifact } from "../types/content";
 
 const a0 = { setareh: ["a0.mp3"] };
@@ -45,11 +45,33 @@ describe("answerReveals", () => {
     expect(kinds(answerReveals(unclassified, false, "کتاب", null))).toEqual(["closest"]);
   });
 
-  it("shows Textbook and Informal after a right answer to classified content, with their variant indexes", () => {
-    expect(answerReveals(classified, true, "من کتاب دارم", null)).toEqual([
+  it("shows Textbook and Informal after a right answer in neither register, with their variant indexes", () => {
+    expect(answerReveals(classified, true, "کتاب دارم", null)).toEqual([
       { kind: "textbook", label: "Textbook answer", index: 0, text: "من کتاب دارم" },
       { kind: "informal", label: "Informal answer", index: 2, text: "یه کتاب دارم" },
     ]);
+  });
+
+  it("leaves out the register answer a right answer is, which the label names instead", () => {
+    expect(kinds(answerReveals(classified, true, "من کتاب دارم", null))).toEqual(["informal"]);
+    expect(kinds(answerReveals(classified, true, "یه کتاب دارم", null))).toEqual(["textbook"]);
+    expect(answerRegisterLabel(classified, true, "من کتاب دارم")).toBe("Textbook");
+    expect(answerRegisterLabel(classified, true, "یه کتاب دارم")).toBe("Informal");
+    expect(answerRegisterLabel(classified, true, "کتاب دارم")).toBe("Literal");
+  });
+
+  it("has no register label after a wrong answer or for unclassified content", () => {
+    expect(answerRegisterLabel(classified, false, "من کتاب دارم")).toBeNull();
+    expect(answerRegisterLabel(unclassified, true, "من کتاب دارم")).toBeNull();
+  });
+
+  it("says nothing about an English answer's register", () => {
+    const english = { ...classified, answer: ["I have a book", "I've got a book", "I have book"], textbookAnswer: "I have a book", informalAnswer: "I've got a book" };
+    expect(answersInCourseLanguage(english, "fa")).toBe(false);
+    expect(answersInCourseLanguage(classified, "fa")).toBe(true);
+    expect(answerReveals(english, true, "I have a book", null, false)).toEqual([]);
+    expect(kinds(answerReveals(english, false, "x", null, false))).toEqual(["closest"]);
+    expect(answerRegisterLabel(english, true, "I have a book", false)).toBeNull();
   });
 
   it("puts Closest first after a wrong answer, then Textbook and Informal", () => {
@@ -58,14 +80,16 @@ describe("answerReveals", () => {
 
   it("shows each register button on its own", () => {
     const formalOnly = { ...classified, informalAnswer: null, informalAnswerIndex: null };
-    expect(kinds(answerReveals(formalOnly, true, "x", null))).toEqual(["textbook"]);
+    expect(kinds(answerReveals(formalOnly, false, "x", null))).toEqual(["closest", "textbook"]);
     const informalOnly = { ...classified, textbookAnswer: null, textbookAnswerIndex: null };
-    expect(kinds(answerReveals(informalOnly, true, "x", null))).toEqual(["informal"]);
+    expect(kinds(answerReveals(informalOnly, false, "x", null))).toEqual(["closest", "informal"]);
   });
 
   it("keeps a register answer whose index is missing, with no index to play", () => {
     const noIndex = { ...unclassified, textbookAnswer: "من کتاب دارم" };
-    expect(answerReveals(noIndex, true, "x", null)).toEqual([{ kind: "textbook", label: "Textbook answer", index: null, text: "من کتاب دارم" }]);
+    expect(answerReveals(noIndex, true, "کتاب دارم", null)).toEqual([{ kind: "textbook", label: "Textbook answer", index: null, text: "من کتاب دارم" }]);
+    // Without an index, the text says whether it is the answer given.
+    expect(answerReveals(noIndex, true, "من کتاب دارم", null)).toEqual([]);
   });
 });
 

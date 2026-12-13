@@ -82,7 +82,7 @@ const ARABIC_SCRIPT_PATTERN = /[؀-ۿ]/;
 // tell "this text has Japanese in it" apart from plain English.
 const JAPANESE_SCRIPT_PATTERN = /[぀-ヿ㐀-鿿ｦ-ﾟ]/;
 
-function hasNativeScript(language: Language, text: string): boolean {
+export function hasNativeScript(language: Language, text: string): boolean {
   if (language === "fa") return ARABIC_SCRIPT_PATTERN.test(text);
   if (language === "ja") return JAPANESE_SCRIPT_PATTERN.test(text);
   return false;
