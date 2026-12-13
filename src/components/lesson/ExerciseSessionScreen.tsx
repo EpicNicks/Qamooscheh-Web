@@ -131,7 +131,7 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
     confirmation.feedback?.closestAnswer,
   );
   const reportContext = useExerciseReportContext(confirmation.answeredItem, confirmation.feedback?.submittedText ?? null);
-  const playReveal = useRevealAudio(confirmation.answeredItem?.exercise ?? null);
+  const revealAudio = useRevealAudio(confirmation.answeredItem?.exercise ?? null);
   // The exercise still being asked has nothing submitted to cite.
   const askingReportContext = useExerciseReportContext(current, null);
 
@@ -188,7 +188,7 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
               registerNote={feedback.correct ? describeAnswerRegister(answeredItem.exercise, feedback.submittedText, courseHintMap) : null}
               reportContext={reportContext}
               reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer)}
-              onReveal={playReveal}
+              revealAudio={revealAudio}
             />
           </ExerciseVoiceScope.Provider>
           <SaveWordsRow tags={answeredItem.exercise.tags} />

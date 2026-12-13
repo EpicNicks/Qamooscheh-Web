@@ -5,9 +5,10 @@ import type { ExerciseReportContext } from "../../domain/exerciseReport";
 import { AnnotatedText } from "./AnnotatedText";
 import { SentenceRomanization } from "./SentenceRomanization";
 import { PlayAudioButton } from "./PlayAudioButton";
-import { AnswerReveals } from "./AnswerReveals";
-import { revealPanelId, type AnswerReveal, type AnswerRevealKind } from "../../domain/answerReveals";
+import { AnswerReveals, type RevealPlayer } from "./AnswerReveals";
+import type { AnswerReveal, AnswerRevealKind } from "../../domain/answerReveals";
 import type { PhraseAudio } from "../../hooks/usePhraseAudio";
+import type { RevealAudio } from "../../hooks/useRevealAudio";
 import { stripReadingAids } from "../../domain/persian/normalize";
 import { displayDirection } from "../../domain/annotation";
 import type { AnswerRegisterNote } from "../../domain/answerRegister";
@@ -37,12 +38,12 @@ export interface AnswerFeedbackProps {
   registerNote?: AnswerRegisterNote | null;
   /** Cites which lesson part a report is about — omit to hide the Report control entirely. */
   reportContext?: ExerciseReportContext | null;
-  /** Plays the correct answer (hooks/useAnswerAudio.ts) — omit or null to show no play button. */
+  /** Plays the correct answer (hooks/useAnswerAudio.ts) — omit or null to show no play button. After a wrong answer it sits on the Closest answer card. */
   answerAudio?: PhraseAudio | null;
-  /** The Closest/Textbook/Informal answer buttons under the verdict (domain/answerReveals.ts's answerReveals) — omit or empty to show none. The closest answer opens in the feedback box, in place of "Not quite."; the others below the buttons. */
+  /** The Closest/Textbook/Informal answer accordions under the verdict (domain/answerReveals.ts's answerReveals) — omit or empty to show none. Each opens to its answer inside its own card. */
   reveals?: readonly AnswerReveal[];
-  /** Plays a textbook or informal reveal's own recording when it's opened (hooks/useRevealAudio.ts). Opening the closest answer plays nothing: the play button already plays it. */
-  onReveal?: (reveal: AnswerReveal) => void;
+  /** A textbook or informal reveal's own recording (hooks/useRevealAudio.ts): played when it's opened and from the play button beside it, which shows only when it has one. Opening the closest answer plays nothing: its play button (answerAudio) does. */
+  revealAudio?: RevealAudio | null;
 }
 
 /**
@@ -67,12 +68,11 @@ export function AnswerFeedback({
   reportContext,
   answerAudio,
   reveals = [],
-  onReveal,
+  revealAudio,
 }: AnswerFeedbackProps) {
   const [open, setOpen] = useState<ReadonlySet<AnswerRevealKind>>(new Set());
   const idBase = useId();
   const closestReveal = reveals.find((reveal) => reveal.kind === "closest");
-  const revealed = !correct && !!closestReveal && open.has("closest");
   const revealedLines = answer && answer.length > 0 ? answer : closestReveal ? [closestReveal.text] : [];
   const toggle = (reveal: AnswerReveal) => {
     const next = new Set(open);
@@ -80,7 +80,7 @@ export function AnswerFeedback({
       next.delete(reveal.kind);
     } else {
       next.add(reveal.kind);
-      if (reveal.kind !== "closest") onReveal?.(reveal);
+      if (reveal.kind !== "closest") revealAudio?.play(reveal);
     }
     setOpen(next);
   };
@@ -98,8 +98,48 @@ export function AnswerFeedback({
       </span>
     </li>
   );
+  const playerFor = (reveal: AnswerReveal): RevealPlayer | null => {
+    if (reveal.kind === "closest") return answerAudio ? { status: answerAudio.status, play: answerAudio.play, playSlow: answerAudio.playSlow } : null;
+    return revealAudio?.has(reveal) ? { status: "idle", play: () => revealAudio.play(reveal) } : null;
+  };
+  // The closest answer to a wrong one, opened in its card.
+  const closestBody = (
+    <div className={styles.revealed}>
+      {revealedLines.length > 0 && (
+        // One answer up front — the caller orders the closest to what
+        // was typed first — and any others behind a disclosure, so a
+        // long list doesn't bury the one that matters (issue #42).
+        <ul role="list" className={styles.singleAnswer}>
+          {revealedLine(revealedLines[0])}
+        </ul>
+      )}
+      {revealedLines.length > 1 && (
+        <details className={styles.otherAnswers}>
+          <summary>Also accepted ({revealedLines.length - 1})</summary>
+          {/* Bulleted: any one of them is right, in no particular order (issue #37). */}
+          <ul role="list" className={styles.answerList}>
+            {revealedLines.slice(1).map(revealedLine)}
+          </ul>
+        </details>
+      )}
+      {submittedText !== undefined && (
+        <span className={styles.yourAnswer}>Your answer: {(textSettings.vowelMarks ? submittedText : submittedText && stripReadingAids(submittedText)) || "(nothing submitted)"}</span>
+      )}
+    </div>
+  );
   const extraReveals = (
-    <AnswerReveals reveals={reveals} open={open} onToggle={toggle} idBase={idBase} hintMap={hintMap} textSettings={textSettings} tags={tags} />
+    <AnswerReveals
+      reveals={reveals}
+      open={open}
+      onToggle={toggle}
+      playerFor={playerFor}
+      closestBody={closestBody}
+      tone={correct ? "success" : "danger"}
+      idBase={idBase}
+      hintMap={hintMap}
+      textSettings={textSettings}
+      tags={tags}
+    />
   );
 
   if (correct) {
@@ -132,36 +172,10 @@ export function AnswerFeedback({
     <div className={styles.wrap}>
       {reportContext && <ReportIssue context={reportContext} stage="incorrect" />}
       <div className={`${styles.incorrect} ${styles.shake}`} role="status">
-        {revealed ? (
-          <div className={styles.revealed} id={revealPanelId(idBase, "closest")}>
-            {revealedLines.length > 0 && (
-              // One answer up front — the caller orders the closest to what
-              // was typed first — and any others behind a disclosure, so a
-              // long list doesn't bury the one that matters (issue #42).
-              <ul role="list" className={styles.singleAnswer}>
-                {revealedLine(revealedLines[0])}
-              </ul>
-            )}
-            {revealedLines.length > 1 && (
-              <details className={styles.otherAnswers}>
-                <summary>Also accepted ({revealedLines.length - 1})</summary>
-                {/* Bulleted: any one of them is right, in no particular order (issue #37). */}
-                <ul role="list" className={styles.answerList}>
-                  {revealedLines.slice(1).map(revealedLine)}
-                </ul>
-              </details>
-            )}
-            {submittedText !== undefined && (
-              <span className={styles.yourAnswer}>Your answer: {(textSettings.vowelMarks ? submittedText : submittedText && stripReadingAids(submittedText)) || "(nothing submitted)"}</span>
-            )}
-          </div>
-        ) : (
-          <>
-            <span className={styles.verdict}>Not quite.</span>
-            {note && <span className={styles.note}>{note}</span>}
-          </>
-        )}
-        {answerAudio && (
+        <span className={styles.verdict}>Not quite.</span>
+        {note && <span className={styles.note}>{note}</span>}
+        {/* The Closest answer card carries the play button when there is one. */}
+        {answerAudio && !closestReveal && (
           <span className={styles.play}>
             <PlayAudioButton status={answerAudio.status} onClick={answerAudio.play} onSlowClick={answerAudio.playSlow} />
           </span>
