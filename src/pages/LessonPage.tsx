@@ -585,6 +585,7 @@ function LessonPageContent() {
         onSubmit={handleSubmit}
         // A practice round is never submitted, so it earns nothing to pop.
         feedbackXp={(feedback) => (engine.isPracticeMode ? 0 : feedback.xp)}
+        paysXp={!engine.isPracticeMode}
         onRetype={(text) => {
           const xp = engine.recordRetype(text, lastUsedHint);
           return xp !== null && !engine.isPracticeMode ? xp : 0;
