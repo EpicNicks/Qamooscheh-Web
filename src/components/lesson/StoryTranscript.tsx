@@ -10,7 +10,7 @@ import { ExerciseRenderer } from "./ExerciseRenderer";
 import { SessionProgressBar } from "./SessionProgressBar";
 import { AnswerFeedback } from "./AnswerFeedback";
 import { ReportIssue } from "./ReportIssue";
-import { answerReveals, closestRevealList } from "../../domain/answerReveals";
+import { answerRegisterLabel, answerReveals, answersInCourseLanguage, closestRevealList } from "../../domain/answerReveals";
 import { useRevealAudio } from "../../hooks/useRevealAudio";
 import { AnnotatedText } from "./AnnotatedText";
 import { SentenceRomanization } from "./SentenceRomanization";
@@ -172,6 +172,8 @@ export function StoryTranscript({
 
           if (answeredItem && feedback && instance.ordinal === answeredItem.ordinal) {
             const hintMap = hintMapFor(answeredItem.exercise);
+            // An English answer says nothing about its register (ledger register-label).
+            const inCourseLanguage = answersInCourseLanguage(answeredItem.exercise, courseCode);
             const answerIsTokenized = answeredItem.exercise.type === "word_bank" || answeredItem.exercise.type === "match";
             return (
               <div key={instance.key} className={styles.activeLine} ref={activeRef}>
@@ -191,7 +193,8 @@ export function StoryTranscript({
                   }}
                   tags={answeredItem.exercise.tags}
                   reportContext={reportContext}
-                  reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer)}
+                  reveals={answerReveals(answeredItem.exercise, feedback.correct, feedback.submittedText, feedback.closestAnswer, inCourseLanguage)}
+                  registerLabel={answerRegisterLabel(answeredItem.exercise, feedback.correct, feedback.submittedText, inCourseLanguage)}
                   revealAudio={revealAudio}
                 />
                 <ExerciseRenderer

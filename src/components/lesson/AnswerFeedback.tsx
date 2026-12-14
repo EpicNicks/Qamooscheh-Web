@@ -38,6 +38,8 @@ export interface AnswerFeedbackProps {
   registerNote?: AnswerRegisterNote | null;
   /** Cites which lesson part a report is about — omit to hide the Report control entirely. */
   reportContext?: ExerciseReportContext | null;
+  /** The register of the answer given (domain/answerReveals.ts's answerRegisterLabel), shown as a small label beside the XP after a right answer — omit or null for none. Replaces registerNote's own label when both are there. */
+  registerLabel?: string | null;
   /** Plays the correct answer (hooks/useAnswerAudio.ts) — omit or null to show no play button. After a wrong answer it sits on the Closest answer card. */
   answerAudio?: PhraseAudio | null;
   /** The Closest/Textbook/Informal answer accordions under the verdict (domain/answerReveals.ts's answerReveals) — omit or empty to show none. Each opens to its answer inside its own card. */
@@ -65,6 +67,7 @@ export function AnswerFeedback({
   answerRomanization,
   tags,
   registerNote,
+  registerLabel,
   reportContext,
   answerAudio,
   reveals = [],
@@ -149,7 +152,7 @@ export function AnswerFeedback({
         <div className={styles.correct} role="status">
           <span className={styles.verdict}>Correct!</span>
           {note && <span className={styles.note}>{note}</span>}
-          {registerNote?.label && <span className={styles.note}>({registerNote.label})</span>}
+          {registerNote?.label && !registerLabel && <span className={styles.note}>({registerNote.label})</span>}
           {registerNote?.alternatives.map(({ answer: alternative, label }) => (
             <span key={alternative} className={styles.note} dir={displayDirection(alternative, textSettings.display)}>
               Also: {alternative} ({label})
@@ -157,6 +160,11 @@ export function AnswerFeedback({
           ))}
           {xp > 0 && xpNote && <span className={styles.note}>{xpNote}</span>}
           <XpBurst amount={xp} />
+          {registerLabel && (
+            <span className={styles.registerLabel} aria-label={`${registerLabel} register`}>
+              {registerLabel}
+            </span>
+          )}
           {answerAudio && (
             <span className={styles.play}>
               <PlayAudioButton status={answerAudio.status} onClick={answerAudio.play} onSlowClick={answerAudio.playSlow} />
