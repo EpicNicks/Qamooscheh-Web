@@ -471,6 +471,35 @@ export interface UpdatePrefsRequest {
 export type PrefsResponse = UpdatePrefsRequest;
 
 // ---------------------------------------------------------------------------
+// v1/prefs/display (Prefs/DisplayPrefsService.cs, API_SPEC.md §2.19): the
+// lesson reading aids, per active course. A null was never chosen on any
+// device, and the client uses its own default. PUT changes only the fields it
+// sends.
+// ---------------------------------------------------------------------------
+
+export interface DisplayPrefsResponse {
+  showFurigana: boolean | null;
+  showRomanizationHints: boolean | null;
+  showTranslationHints: boolean | null;
+  showNativeHints: boolean | null;
+  showVowelMarks: boolean | null;
+  showSentenceRomanization: boolean | null;
+  /** When the one-time vowel-marks offer was answered, on any device; null if never. */
+  vowelMarksOfferAnsweredAt: string | null;
+}
+
+export interface UpdateDisplayPrefsRequest {
+  showFurigana?: boolean;
+  showRomanizationHints?: boolean;
+  showTranslationHints?: boolean;
+  showNativeHints?: boolean;
+  showVowelMarks?: boolean;
+  showSentenceRomanization?: boolean;
+  /** true records the vowel-marks offer as answered (once); there is no unsetting it. */
+  vowelMarksOfferAnswered?: boolean;
+}
+
+// ---------------------------------------------------------------------------
 // v1/courses (Courses/CourseCatalogContracts.cs). Enroll and switch-active
 // both answer with a BootstrapResponse, not a course-shaped body of their own.
 // ---------------------------------------------------------------------------

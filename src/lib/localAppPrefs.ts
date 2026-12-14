@@ -43,6 +43,11 @@ export interface LocalAppPrefs {
   suppressHintWarning: boolean;
   /** Per-language virtual keyboard mode (see components/lesson/keyboard/). fa defaults to the standard ISIRI layout, ja defaults to phonetic (romaji IME) — matching what most learners already expect from each language. */
   keyboardInputMethod: KeyboardInputMethod;
+  // The six reading aids from showFurigana to showSentenceRomanization sync
+  // per course through /v1/prefs/display (lib/displayPrefsSync.ts) and are kept
+  // here as this device's copy. Where a note below calls one "per-device", that
+  // was its reason before the sync; the defaults below still apply to a value
+  // the learner never chose.
   /**
    * Japanese-only: show furigana readings over kanji. Local rather than a
    * synced user_prefs column, same reasoning as keyboardInputMethod — a
@@ -237,6 +242,17 @@ export interface LocalAppPrefs {
    * Defaults on.
    */
   storyAutoscroll: boolean;
+  /**
+   * The six reading aids (lib/displayPrefsSync.ts's DISPLAY_FIELDS) sync to
+   * /v1/prefs/display (API_SPEC.md §2.19); these fields keep them working
+   * offline. Fields changed here and not yet sent, plus "vowelMarksOffer:<course>"
+   * for an offer answer not yet sent. A pull never overwrites a pending field.
+   */
+  displayPrefsPending: string[];
+  /** This device's reading aids, set before they synced, were uploaded once. */
+  displayPrefsMigrated: boolean;
+  /** Courses whose one-time "turn off vowel marks?" offer was answered (Qamooscheh-Android#180), here or on another device. */
+  vowelMarksOfferAnswered: string[];
 }
 
 const DEFAULTS: LocalAppPrefs = {
@@ -273,7 +289,13 @@ const DEFAULTS: LocalAppPrefs = {
   usernamePromptDismissed: false,
   stowReminders: true,
   storyAutoscroll: true,
+  displayPrefsPending: [],
+  displayPrefsMigrated: false,
+  vowelMarksOfferAnswered: [],
 };
+
+/** This build's default for every pref: what a reading aid the server holds as null falls back to. */
+export const LOCAL_APP_PREF_DEFAULTS: Readonly<LocalAppPrefs> = DEFAULTS;
 
 function storageKey(userId: string): string {
   return `qamooscheh.localPrefs.${userId}`;

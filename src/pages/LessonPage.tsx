@@ -19,6 +19,10 @@ import { ClozeDeckRound } from "../components/flashcards/ClozeDeckRound";
 import { RemixContentsPicker } from "../components/lesson/RemixContentsPicker";
 import { ExerciseSessionScreen } from "../components/lesson/ExerciseSessionScreen";
 import { IntroGlossaryPrompt } from "../components/lesson/IntroGlossaryPrompt";
+import { VowelMarksOffer } from "../components/lesson/VowelMarksOffer";
+import { useVowelMarksOffer } from "../hooks/useVowelMarksOffer";
+import { useShowVowelMarks } from "../hooks/useShowVowelMarks";
+import { isPersian } from "../domain/language";
 import { RealLessonOverlay } from "../components/tutorial/RealLessonOverlay";
 import { LessonResults } from "../components/lesson/LessonResults";
 import { LessonRecap, type RecapNote } from "../components/lesson/LessonRecap";
@@ -212,7 +216,19 @@ function LessonPageContent() {
   // react-query (every other screen reads the same queries), so this costs
   // no extra network round-trip. Never applies to a deep dive — it's never
   // the learner's first lesson.
-  const { path } = useCoursePath(course, bootstrap.data?.position ?? null);
+  const { path, isLoading: pathLoading } = useCoursePath(course, bootstrap.data?.position ?? null);
+  const vowelMarks = useShowVowelMarks();
+
+  // Offered before a single Parsle's first exercise, never mid-way or in a Repack/practice.
+  const beforeFirstAnswer = engine.status === "ready" && !engine.isRemix && !engine.isPracticeMode && engine.progress.completed === 0;
+
+  // Once, on reaching unit 2 of Persian on the journey: turn the vowel marks off? (Qamooscheh-Android#180).
+  const offerMayApply = beforeFirstAnswer && !isDeepDive && isPersian(engine.courseCode) && vowelMarks.enabled;
+  const currentUnitIndex = engine.current?.unitKey != null ? path.findIndex((unit) => unit.unitKey === engine.current!.unitKey) : -1;
+  const vowelMarksOffer = useVowelMarksOffer(offerMayApply && currentUnitIndex >= 1, userId, engine.courseCode);
+  // The glossary offer waits for it (and for the path that says which unit this is), so the two never overlap.
+  const offerUndecided = vowelMarksOffer.state !== "none" || (offerMayApply && pathLoading);
+  const introGlossaryRef = beforeFirstAnswer && !offerUndecided ? engine.currentGlossaryRef : null;
   const allowTutorialAutoTrigger =
     !isDeepDive &&
     !!engine.current &&
@@ -569,11 +585,11 @@ function LessonPageContent() {
     confirmation.record(answered, result);
   }
 
-  // Offered before a single Parsle's first exercise, never mid-way or in a Repack/practice.
-  const introGlossaryRef = engine.status === "ready" && !engine.isRemix && !engine.isPracticeMode && engine.progress.completed === 0 ? engine.currentGlossaryRef : null;
-
   return (
     <>
+      {vowelMarksOffer.state === "show" && (
+        <VowelMarksOffer onTurnOff={() => vowelMarksOffer.answer(true)} onKeep={() => vowelMarksOffer.answer(false)} />
+      )}
       {introGlossaryRef && engine.current && (
         <IntroGlossaryPrompt key={engine.current.skillKey} skillKey={engine.current.skillKey} glossaryRef={introGlossaryRef} courseCode={engine.courseCode} />
       )}
