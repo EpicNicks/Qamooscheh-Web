@@ -6,6 +6,7 @@ import { usePruneContentCaches } from "../../hooks/useContentCache";
 import { SyncRejectionBanner } from "./SyncRejectionBanner";
 import { useOfflineQueueFlush } from "../../hooks/useOfflineQueueFlush";
 import { useFlashcardReplay } from "../../hooks/useFlashcardReplay";
+import { useDisplayPrefsSync } from "../../hooks/useDisplayPrefsSync";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import { useMobileDrawer } from "../../hooks/useMobileDrawer";
 import { CourseSwitcher } from "./CourseSwitcher";
@@ -40,6 +41,7 @@ export function AppShell() {
   const { logout } = useAuth();
   const { pendingCount, isFlushing, rejections, dismissRejections } = useOfflineQueueFlush();
   useFlashcardReplay();
+  useDisplayPrefsSync();
   const bootstrap = useBootstrap();
   usePruneContentCaches(bootstrap.data?.course);
   const location = useLocation();

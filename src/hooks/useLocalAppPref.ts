@@ -10,6 +10,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { useAuth } from "../auth/useAuth";
 import { loadLocalAppPrefs, saveLocalAppPrefs, subscribeLocalAppPrefsListener, type LocalAppPrefs } from "../lib/localAppPrefs";
+import { isDisplayField, setDisplayPref } from "../lib/displayPrefsSync";
 
 export function useLocalAppPref<K extends keyof LocalAppPrefs>(
   key: K,
@@ -23,7 +24,10 @@ export function useLocalAppPref<K extends keyof LocalAppPrefs>(
 
   const setValue = useCallback(
     (next: LocalAppPrefs[K]) => {
-      if (userId) saveLocalAppPrefs(userId, { [key]: next } as Partial<LocalAppPrefs>);
+      if (!userId) return;
+      // A reading aid syncs across devices (lib/displayPrefsSync.ts): stored the same way, and sent.
+      if (isDisplayField(key)) setDisplayPref(userId, key, next as boolean);
+      else saveLocalAppPrefs(userId, { [key]: next } as Partial<LocalAppPrefs>);
     },
     [userId, key],
   );
