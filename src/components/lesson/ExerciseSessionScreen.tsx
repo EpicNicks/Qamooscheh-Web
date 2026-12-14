@@ -82,6 +82,8 @@ interface ExerciseSessionScreenProps<TItem extends ExerciseSessionItem, TFeedbac
   title?: string | null;
   /** Per-answer XP for the review screen's burst (the grader prices it: AnswerFeedback.xp). Omitted — by Practice — renders no burst at all. */
   feedbackXp?: (feedback: TFeedback) => number;
+  /** Whether an answer here earns XP, for the listening ready screen's caption. Defaults to whether `feedbackXp` is given; a lesson's practice round passes false. */
+  paysXp?: boolean;
   /**
    * Records a retype that matched, for the answer under review (sent as its
    * item's `retypeText`), and returns the XP to pop for it. Omitted — by a
@@ -111,6 +113,7 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
   onSubmit,
   title,
   feedbackXp,
+  paysXp = feedbackXp !== undefined,
   onRetype,
   overlay,
   onReplayTutorial,
@@ -238,6 +241,7 @@ export function ExerciseSessionScreen<TItem extends ExerciseSessionItem, TFeedba
         autoplayAudio={autoplayAudio}
         hintMap={hintMapFor(current.exercise)}
         textSettings={textSettings}
+        listenReady={{ number: progress.completed + 1, paysXp }}
       />
     </NewWordsScope.Provider>
   );

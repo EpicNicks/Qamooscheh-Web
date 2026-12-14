@@ -165,6 +165,8 @@ export function CheckpointPage() {
         courseCode={checkpoint.courseCode}
         keyboardMode={prefs.data?.keyboardMode}
         autoplayAudio={prefs.data?.autoplayAudio}
+        // A checkpoint pays no XP.
+        listenReady={{ number: checkpoint.index + 1, paysXp: false }}
       />
       {exitModal}
     </div>

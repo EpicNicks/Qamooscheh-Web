@@ -69,6 +69,12 @@ export interface ExerciseProps {
   retype?: { matches: (text: string) => boolean; onMatched: (text: string) => number };
   /** TypeInExercise only: shown in place of the exercise's prompt — a fill-in-the-blank card draws its own sentence, gap included. */
   promptSlot?: ReactNode;
+  /**
+   * ListenTypeExercise only, and only while asking: open on the ready screen
+   * (ListenReady.tsx) until the first play is pressed. `number` is the
+   * "Question X" it shows; `paysXp` is false in a practice round or checkpoint.
+   */
+  listenReady?: { number: number; paysXp: boolean };
 }
 
 /** Renders the exercise inside its ExerciseVoiceScope, so a shuffled voice holds for everything heard in it (hooks/exerciseVoiceScope.ts). */
@@ -100,6 +106,7 @@ function ExerciseByType({
   reviewedAnswer,
   retype,
   promptSlot,
+  listenReady,
 }: ExerciseProps & { renderType: ExerciseType }) {
   switch (renderType) {
     case "word_bank":
@@ -158,6 +165,7 @@ function ExerciseByType({
           textSettings={textSettings}
           advance={advance}
           reviewedAnswer={reviewedAnswer}
+          listenReady={listenReady}
         />
       );
     case "speak":
