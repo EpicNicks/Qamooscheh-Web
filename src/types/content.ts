@@ -13,11 +13,36 @@ export interface ManifestRef {
   path: string;
 }
 
+/** One unit in the manifest: its pointer, plus its download sizes when the version was published with them. */
+export interface ManifestUnitRef extends ManifestRef {
+  /** The unit's text in bytes as published (uncompressed): its unit JSON plus every skill JSON it lists. Missing on a version published before sizes were. */
+  bytes?: number;
+  /**
+   * Voice id -> bytes of the distinct recordings the unit's lessons play in
+   * that voice (prompts, answers, answer variants, slow takes) plus the word
+   * recordings of the lexemes it introduces. A recording two units share
+   * counts in both, so a sum over units can overstate but never understate.
+   */
+  audioBytes?: Record<string, number>;
+}
+
+/** The manifest's sizes for what isn't one unit's (API_SPEC.md, "Download sizes in the manifest"). */
+export interface ManifestSizes {
+  /** lexemes.json, themes.json, audio.json and verbs.json together, which every download needs. */
+  indexBytes?: number;
+  /** The standalone theme lessons under lessons/. */
+  themeLessonBytes?: number;
+  /** Voice id -> bytes of the theme lessons' recordings. */
+  themeLessonAudioBytes?: Record<string, number>;
+}
+
 /** course/{code}/v{version}/manifest.json */
 export interface CourseManifest {
   courseCode: string;
   version: number;
-  units: ManifestRef[];
+  units: ManifestUnitRef[];
+  /** Download sizes in bytes. Missing on a version published before them; every field inside is optional too. */
+  sizes?: ManifestSizes;
   lexemeIndexPath: string;
   themeIndexPath: string;
   /** audio.json — the course's voices and recordings (AudioIndexArtifact). Missing on a manifest published before recordings were. */
@@ -158,6 +183,21 @@ export type SlowAudioMap = Record<string, string>;
 export interface AudioIndexArtifact {
   voices: AudioVoiceEntry[];
   speakers: AudioSpeakerEntry[];
+  /** Every recording in the course, phrase and word takes alike: what downloading a whole voice fetches. */
+  phrases?: AudioIndexEntry[];
+}
+
+/** One recording in audio.json's `phrases`. */
+export interface AudioIndexEntry {
+  text: string;
+  /** The voice id this take is in. */
+  voice: string;
+  /** Relative to the version root, pointing at the shared /audio/ directory. */
+  path: string;
+  /** Set for a word-only take: the lexeme tag it says. */
+  lexeme?: string | null;
+  take?: number;
+  slow?: boolean | null;
 }
 
 export interface AudioVoiceEntry {
@@ -169,6 +209,8 @@ export interface AudioVoiceEntry {
   kind: string;
   /** How many lexemes this voice has a word-only take of. */
   words?: number;
+  /** Total bytes of this voice's recordings, every take counted: what downloading the whole voice costs. */
+  bytes?: number;
 }
 
 export interface AudioSpeakerEntry {

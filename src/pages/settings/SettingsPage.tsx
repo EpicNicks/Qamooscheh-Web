@@ -11,10 +11,11 @@ import { GoalsSection } from "./GoalsSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { TutorialSection } from "./TutorialSection";
 import { StreakSection } from "./StreakSection";
+import { DownloadsSection } from "./DownloadsSection";
 import type { PrefsResponse, UpdatePrefsRequest } from "../../types/api";
 import styles from "./SettingsPage.module.css";
 
-type SectionId = "study" | "input" | "goals" | "streak" | "appearance" | "tutorial";
+type SectionId = "study" | "input" | "goals" | "streak" | "appearance" | "downloads" | "tutorial";
 
 const SECTIONS: { id: SectionId; label: string }[] = [
   { id: "study", label: "Study" },
@@ -22,11 +23,12 @@ const SECTIONS: { id: SectionId; label: string }[] = [
   { id: "goals", label: "Goals" },
   { id: "streak", label: "Streak" },
   { id: "appearance", label: "Appearance" },
+  { id: "downloads", label: "Downloads" },
   { id: "tutorial", label: "Tutorial" },
 ];
 
 /** Sections with no field in the shared prefs form — local-storage-backed (localAppPrefs.ts), or like Streak saved by their own buttons — so the shared Save button doesn't apply to them. */
-const NO_SAVE_SECTIONS: readonly SectionId[] = ["streak", "appearance", "tutorial"];
+const NO_SAVE_SECTIONS: readonly SectionId[] = ["streak", "appearance", "downloads", "tutorial"];
 
 /**
  * How the learner wants to study their currently-pinned course
@@ -126,6 +128,7 @@ export function SettingsPage() {
           {activeSection === "goals" && <GoalsSection {...sectionProps} />}
           {activeSection === "streak" && <StreakSection />}
           {activeSection === "appearance" && <AppearanceSection {...sectionProps} />}
+          {activeSection === "downloads" && <DownloadsSection />}
           {activeSection === "tutorial" && <TutorialSection />}
 
           {!NO_SAVE_SECTIONS.includes(activeSection) && (

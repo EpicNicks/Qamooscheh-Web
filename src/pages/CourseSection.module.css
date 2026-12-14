@@ -131,3 +131,13 @@
     display: inline-flex;
   }
 }
+
+/* A unit whose Parsles aren't on this device while offline: its header, and this. */
+.unavailable {
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  text-align: center;
+}

@@ -24,6 +24,52 @@ const APP_CACHE_PREFIX = "app:";
 const APP_CACHE = `${APP_CACHE_PREFIX}${BUILD.version}`;
 const shell = new URL("index.html", self.registration.scope).href;
 const precached = new Set(BUILD.files.map((path) => new URL(path, self.registration.scope).href));
+const AUDIO_CACHE = "audio:recordings";
+const COURSE_FILE = /\/course\/([^/]+)\/v(\d+)\/./;
+const RECORDING = /\/audio\/[0-9a-f]{16,}\.[a-z0-9]+$/i;
+
+/** The bytes a Range header asks for, as [start, end] inclusive, or null when it can't be answered from `size` bytes. */
+function parseRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match || (match[1] === "" && match[2] === "")) return null;
+  let start;
+  let end;
+  if (match[1] === "") {
+    start = Math.max(0, size - Number(match[2]));
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+  }
+  return start <= end && start < size ? [start, end] : null;
+}
+
+/** A cached file, or the part of it `request` asks for. */
+async function fromCached(hit, request) {
+  const range = request.headers && request.headers.get("Range");
+  if (!range) return hit;
+  const body = await hit.blob();
+  const bounds = parseRange(range, body.size);
+  const type = hit.headers.get("Content-Type") || body.type || "application/octet-stream";
+  if (!bounds) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${body.size}` } });
+  }
+  const [start, end] = bounds;
+  return new Response(body.slice(start, end + 1, type), {
+    status: 206,
+    headers: {
+      "Content-Type": type,
+      "Content-Length": String(end - start + 1),
+      "Content-Range": `bytes ${start}-${end}/${body.size}`,
+      "Accept-Ranges": "bytes",
+    },
+  });
+}
+
+/** Cache-first from one cache, falling back to the network. */
+function cacheFirst(request, cacheName) {
+  return caches.match(request.url, { cacheName }).then((hit) => (hit ? fromCached(hit, request) : fetch(request)));
+}
 
 self.addEventListener("install", (event) =>
   event.waitUntil(
@@ -52,6 +98,15 @@ self.addEventListener("fetch", (event) => {
   }
   if (precached.has(request.url)) {
     event.respondWith(caches.match(request.url, { cacheName: APP_CACHE }).then((hit) => hit ?? fetch(request)));
+    return;
+  }
+  if (RECORDING.test(pathname)) {
+    event.respondWith(cacheFirst(request, AUDIO_CACHE));
+    return;
+  }
+  const course = COURSE_FILE.exec(pathname);
+  if (course) {
+    event.respondWith(cacheFirst(request, `content:${decodeURIComponent(course[1])}/v${course[2]}`));
     return;
   }
   if (!pathname.includes("/grader/") || pathname.endsWith("/grader/index.json")) return;

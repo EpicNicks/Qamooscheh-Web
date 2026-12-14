@@ -11,3 +11,9 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Course content is read cache-first from Cache Storage (lib/contentCache.ts),
+// and downloaded ahead of time when the learner chooses (lib/offlineDownload.ts),
+// so a content query must still run while the browser says it is offline: it
+// tries once, and only its retries wait for the connection.
+queryClient.setQueryDefaults(["content"], { networkMode: "offlineFirst" });
