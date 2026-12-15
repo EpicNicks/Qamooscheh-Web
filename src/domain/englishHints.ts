@@ -4,14 +4,21 @@
 // can't pick up one of the dozens of lexemes whose gloss mentions them
 // course-wide. For "My mother is tired" tagged مادر, خسته, ـم and است,
 // "mother" -> مادر, "tired" -> خسته, "my" -> ـم, "is" -> است.
+//
+// The publish now works this mapping out itself (ExerciseArtifact.promptHints):
+// segmentPromptHints draws exactly that. Matching glosses here is only for a
+// course version published before the field.
 import { segmentWords } from "./annotation";
 import { tidyGloss } from "./attachedEndings";
 import type { WordHint } from "./romanization";
+import type { PromptHint } from "../types/content";
 
 /** What an English word's hover shows: the lexeme as it's written, its romanization, and its infinitive when it is a verb (the "Verb forms" entry). */
 export interface NativeHint {
   /** The exercise tag it was matched from ("مادر<n>"). */
   tag: string;
+  /** Every tag, when the words stand for several ("What time" is ساعت and چند); `native` and `romanization` then join them. */
+  tags?: readonly string[];
   native: string;
   romanization: string | null;
   verbLemma?: string;
@@ -234,6 +241,54 @@ export function segmentEnglish(text: string, candidates: readonly Candidate[]): 
     segments.push({ text: pieces.slice(i, end).map((p) => p.text).join(""), isWord: true, hint: match?.hint ?? null });
     i = end;
   }
+  return segments;
+}
+
+/** What one tag's hover shows, in the tag's own sense of its surface. Null when the map doesn't have it. */
+function nativeHint(tag: string, hintMap: ReadonlyMap<string, WordHint>): NativeHint | null {
+  const native = tag.split("<", 1)[0];
+  const hint = native ? hintMap.get(native) : undefined;
+  if (!hint) return null;
+  const sense = hint.senses?.find((s) => s.pos === tag.slice(native.length)) ?? hint;
+  return { tag, native, romanization: sense.romanization, verbLemma: sense.verbLemma };
+}
+
+/**
+ * `text` split by its published hints. `shown` picks the ranges to hint (all
+ * of them, or just those with a new word); the rest of the text is split into
+ * plain words, as segmentEnglish does.
+ */
+export function segmentPromptHints(
+  text: string,
+  promptHints: readonly PromptHint[],
+  hintMap: ReadonlyMap<string, WordHint>,
+  shown: (tags: readonly string[]) => boolean = () => true,
+): EnglishSegment[] {
+  const segments: EnglishSegment[] = [];
+  const plain = (from: number, to: number) => {
+    if (to > from) segments.push(...segmentWords(text.slice(from, to)).map((piece) => ({ ...piece, hint: null })));
+  };
+  let at = 0;
+  for (const { start, end, tags } of promptHints) {
+    if (start < at || end <= start || end > text.length || !shown(tags)) continue;
+    const hints = tags.map((tag) => nativeHint(tag, hintMap)).filter((hint) => hint !== null);
+    if (hints.length === 0) continue;
+    plain(at, start);
+    const romanizations = hints.map((hint) => hint.romanization).filter((r) => r !== null);
+    segments.push({
+      text: text.slice(start, end),
+      isWord: true,
+      hint: {
+        tag: hints[0].tag,
+        tags,
+        native: hints.map((hint) => hint.native).join(" + "),
+        romanization: romanizations.length === hints.length ? romanizations.join(" + ") : null,
+        verbLemma: hints.find((hint) => hint.verbLemma)?.verbLemma,
+      },
+    });
+    at = end;
+  }
+  plain(at, text.length);
   return segments;
 }
 

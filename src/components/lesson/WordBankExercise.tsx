@@ -465,6 +465,7 @@ export function WordBankExercise({
           slowAudio={exercise.promptSlowAudio}
           speaker={exercise.speaker}
           tags={exercise.tags}
+          promptHints={exercise.promptHints}
           onHintReveal={() => setUsedHint(true)}
           answered={advance != null}
           romanization={exercise.promptRomanization}

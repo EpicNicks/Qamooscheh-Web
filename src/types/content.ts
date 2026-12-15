@@ -147,6 +147,13 @@ export interface ExerciseArtifact {
   /** How the prompt itself reads (API_SPEC.md §7, "Prompt register"). Missing or null when not classified. Nothing reads it yet. */
   promptRegister?: PromptRegisterKind | null;
   /**
+   * Which words of an English prompt stand for which of `tags` (API_SPEC.md §7,
+   * "Prompt hints"), in prompt order, never overlapping. Null when the prompt
+   * isn't English; missing on an artifact published before the field, where
+   * domain/englishHints.ts matches glosses instead.
+   */
+  promptHints?: PromptHint[] | null;
+  /**
    * Each accepted answer variant's register (issue #167), by the same variant
    * index as `answerVariantAudio`; null where a variant is unclassified. The
    * field is missing or null when the exercise has none authored.
@@ -160,6 +167,13 @@ export interface ExerciseArtifact {
   informalAnswer?: string | null;
   /** Who says this line, an id from audio.json's `speakers` — whose voices to prefer. Missing or null for a line nobody in particular says. */
   speaker?: string | null;
+}
+
+/** The prompt's characters from `start` up to (not including) `end`, as UTF-16 offsets, and the lexeme tags they stand for. */
+export interface PromptHint {
+  start: number;
+  end: number;
+  tags: string[];
 }
 
 /** How an accepted answer variant reads (API_SPEC.md §7, "Answer registers"): the textbook written standard, natural everyday speech, or technically correct but unnatural. */

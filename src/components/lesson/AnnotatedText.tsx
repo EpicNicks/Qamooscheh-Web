@@ -3,7 +3,8 @@ import { segmentAnnotatedText } from "../../domain/annotation";
 import { PLAIN_TEXT, registerLabel, type TextDisplaySettings, type WordHint } from "../../domain/romanization";
 import { MISTAKE_HINTS, type MistakeKind } from "../../domain/mistakeHints";
 import { stripReadingAids } from "../../domain/persian/normalize";
-import { englishCandidates, segmentEnglish } from "../../domain/englishHints";
+import { englishCandidates, segmentEnglish, segmentPromptHints } from "../../domain/englishHints";
+import type { PromptHint } from "../../types/content";
 import { createHoverCloser } from "../../domain/hintHover";
 import { useVerbEntry } from "../../hooks/useVerbEntry";
 import { VerbFormsModal } from "./VerbFormsModal";
@@ -568,7 +569,8 @@ export function AnnotatedText({
 
 /**
  * An English prompt with the other direction's hover (domain/englishHints.ts):
- * a word matching one of this exercise's lexemes shows that lexeme as it's
+ * the words `promptHints` maps (or, on an older artifact, a word matching one
+ * of this exercise's lexemes) show that lexeme as it's
  * written, plus its romanization when the learner's romanization hint is on.
  * Reuses AnnotatedWord's tooltip by handing it the native word as the line to
  * show, in plain "native" display. `onReveal` fires when a hover is shown —
@@ -578,6 +580,7 @@ export function AnnotatedText({
 export function EnglishAnnotatedText({
   text,
   tags,
+  promptHints,
   hintMap,
   settings,
   onReveal,
@@ -586,6 +589,8 @@ export function EnglishAnnotatedText({
 }: {
   text: string;
   tags: readonly string[];
+  /** ExerciseArtifact.promptHints. Missing: match glosses instead. */
+  promptHints?: readonly PromptHint[] | null;
   hintMap: ReadonlyMap<string, WordHint>;
   settings: TextDisplaySettings;
   onReveal?: () => void;
@@ -601,14 +606,18 @@ export function EnglishAnnotatedText({
   const speech = useHoverSpeech(tags);
   // A new word's hover is there even with the learner's English hover hints
   // off, and is free: no warning, and the exercise doesn't count as hinted.
-  const hoverTags = settings.nativeEnabled ? tags : tags.filter((tag) => newWords.tags.has(tag));
+  const isNewTag = (tag: string) => newWords.tags.has(tag);
+  const hints = withNewWordHints(hintMap, newWords);
+  const segments = promptHints
+    ? segmentPromptHints(text, promptHints, hints, (hintTags) => settings.nativeEnabled || hintTags.some(isNewTag))
+    : segmentEnglish(text, englishCandidates(settings.nativeEnabled ? tags : tags.filter(isNewTag), hints));
   return (
     <>
-      {segmentEnglish(text, englishCandidates(hoverTags, withNewWordHints(hintMap, newWords))).map((segment, i) => {
+      {segments.map((segment, i) => {
         if (!segment.hint) {
           return segment.isWord && speech ? <AnnotatedWord key={i} word={segment.text} hint={null} settings={wordSettings} speech={speech} /> : segment.text;
         }
-        const isNew = newWords.tags.has(segment.hint.tag);
+        const isNew = (segment.hint.tags ?? [segment.hint.tag]).some(isNewTag);
         return (
           <AnnotatedWord
             key={i}

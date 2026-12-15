@@ -14,13 +14,15 @@ import { SentenceRomanization } from "./SentenceRomanization";
 import { NewWordsScope } from "../../hooks/newWordsScope";
 import { hasNewTag } from "../../domain/newWords";
 import { EMPTY_HINT_MAP, PLAIN_TEXT, type TextDisplaySettings, type WordHint } from "../../domain/romanization";
-import type { AudioMap, SlowAudioMap } from "../../types/content";
+import type { AudioMap, PromptHint, SlowAudioMap } from "../../types/content";
 import styles from "./Exercise.module.css";
 
 interface ExercisePromptProps {
   text: string;
   /** The exercise's lexeme tags — what an English prompt's words are matched against (domain/englishHints.ts). */
   tags?: readonly string[];
+  /** ExerciseArtifact.promptHints: which words of an English prompt stand for which tags. */
+  promptHints?: readonly PromptHint[] | null;
   /** Called when an English word's hover is revealed: the exercise then counts as hinted. */
   onHintReveal?: () => void;
   /** Set once the exercise is answered (its review is showing): hovering is free then — no warning, and nothing left to halve (issue #133). */
@@ -54,6 +56,7 @@ interface ExercisePromptProps {
 export function ExercisePrompt({
   text,
   tags,
+  promptHints,
   onHintReveal,
   answered = false,
   romanization,
@@ -110,7 +113,7 @@ export function ExercisePrompt({
             natural browser default either way. */}
         <p className={styles.prompt} dir={direction} style={direction === "rtl" ? { textAlign: align } : undefined}>
           {tags && isLatinText(text) && (textSettings.nativeEnabled || hasNewTag(tags, newWords)) ? (
-          <EnglishAnnotatedText text={text} tags={tags} hintMap={hintMap} settings={textSettings} onReveal={answered ? undefined : onHintReveal} gate={warnBeforeHint ? gateHint : undefined} newWords={newWords} />
+          <EnglishAnnotatedText text={text} tags={tags} promptHints={promptHints} hintMap={hintMap} settings={textSettings} onReveal={answered ? undefined : onHintReveal} gate={warnBeforeHint ? gateHint : undefined} newWords={newWords} />
         ) : (
           <AnnotatedText text={text} hintMap={hintMap} settings={textSettings} tags={tags} newWords={newWords} />
         )}

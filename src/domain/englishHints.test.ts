@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { englishCandidates, isLatinText, segmentEnglish } from "./englishHints";
+import { englishCandidates, isLatinText, segmentEnglish, segmentPromptHints } from "./englishHints";
 import { buildLexemeHintMap } from "./romanization";
 import type { LexemeIndex } from "../types/content";
 
@@ -162,5 +162,34 @@ describe("English prompt hints: verb forms", () => {
 
   it("takes it from the tagged sense, not a homograph's", () => {
     expect(lemmas("a purchase", ["خرید<n>"])).toEqual(["purchase=-"]);
+  });
+});
+
+describe("published prompt hints", () => {
+  const show = (...args: Parameters<typeof segmentPromptHints>) =>
+    segmentPromptHints(...args)
+      .filter((s) => s.hint)
+      .map((s) => `${s.text}=${s.hint!.native}`);
+  const text = "My mother is tired";
+  const hints = [
+    { start: 0, end: 9, tags: ["مادر<n>", "ـم<poss>"] },
+    { start: 10, end: 12, tags: ["است<v>"] },
+  ];
+
+  it("hints exactly the published ranges and keeps the whole text", () => {
+    expect(show(text, hints, hintMap)).toEqual(["My mother=مادر + ـم", "is=است"]);
+    expect(segmentPromptHints(text, hints, hintMap).map((s) => s.text).join("")).toBe(text);
+  });
+
+  it("joins several tags' romanizations, in each tag's own sense", () => {
+    expect(segmentPromptHints(text, hints, hintMap)[0].hint).toMatchObject({ tags: hints[0].tags, romanization: "mādar + -am" });
+  });
+
+  it("hints only the ranges asked for", () => {
+    expect(show(text, hints, hintMap, (tags) => tags.includes("است<v>"))).toEqual(["is=است"]);
+  });
+
+  it("skips a range the text or the lexeme index doesn't have", () => {
+    expect(show(text, [{ start: 3, end: 99, tags: ["مادر<n>"] }, { start: 0, end: 2, tags: ["نیست<x>"] }], hintMap)).toEqual([]);
   });
 });
