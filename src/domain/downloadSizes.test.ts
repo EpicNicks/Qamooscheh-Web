@@ -109,3 +109,26 @@ describe("formatDownloadSize", () => {
     expect(formatDownloadSize({ bytes: 250 * MB, approximate: false })).toBe("250 MB");
   });
 });
+
+describe("audioDownloadSize for an update whose lessons are not on the device", () => {
+  it("counts nothing when every recording the window plays is already there", () => {
+    const onDevice = { unitAudioMissing: new Map([["setareh", new Map<string, number>()]]), unitAudio: new Map([["setareh", new Set(["u1", "u2", "u3"])]]) };
+    expect(audioDownloadSize(source, 0, "window", ["setareh"], onDevice)).toEqual({ bytes: 0, approximate: false });
+    expect(textDownloadSize(source, 0, "window", onDevice)).toEqual({ bytes: 10_000 + 100 + 200 + 300, approximate: false });
+  });
+
+  it("counts a changed unit by the share of its recordings missing, as an estimate", () => {
+    const onDevice = { unitAudio: new Map([["setareh", new Set(["u1", "u3"])]]), unitAudioMissing: new Map([["setareh", new Map([["u2", 0.5]])]]) };
+    expect(audioDownloadSize(source, 0, "window", ["setareh"], onDevice)).toEqual({ bytes: 1500, approximate: true });
+  });
+
+  it("counts a unit in full when all its recordings are missing, exactly", () => {
+    const onDevice = { unitAudioMissing: new Map([["setareh", new Map([["u1", 1]])]]) };
+    expect(audioDownloadSize(source, 0, "current", ["setareh"], onDevice)).toEqual({ bytes: 1000, approximate: false });
+  });
+
+  it("falls back to the unit's full figure, marked approximate, when its lessons could not be read", () => {
+    const onDevice = { unitAudioUnknown: new Set(["u1"]) };
+    expect(audioDownloadSize(source, 0, "current", ["setareh"], onDevice)).toEqual({ bytes: 1000, approximate: true });
+  });
+});

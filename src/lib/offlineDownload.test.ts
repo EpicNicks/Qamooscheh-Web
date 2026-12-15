@@ -3,6 +3,7 @@ import {
   AUDIO_CACHE_NAME,
   collectUnneededRecordings,
   downloadRecordings,
+  inspectOnDevice,
   isMetered,
   mayStoreContent,
   pruneVersionText,
@@ -125,5 +126,59 @@ describe("offline download", () => {
     expect(isMetered({ type: "wifi" })).toBe(false);
     expect(isMetered({})).toBe(false);
     expect(isMetered(undefined)).toBe(false);
+  });
+});
+
+describe("inspectOnDevice for an update", () => {
+  const course = { code: "fa", version: 9, manifestSha256: "x" } as never;
+  const manifest = {
+    lexemeIndexPath: "lexemes.json",
+    themeIndexPath: "themes.json",
+    audioIndexPath: "audio.json",
+    units: [{ id: "u1", path: "units/u1.json" }, { id: "u2", path: "units/u2.json" }],
+  } as never;
+  const audioIndex = { voices: [{ id: "v" }], phrases: [] } as never;
+  const play = (...n: number[]) => ({ exercises: [{ promptAudio: { v: n.map((x) => `../../../audio/${String(x).padStart(64, "0")}.mp3`) } }] });
+  let cache: ReturnType<typeof fakeCaches>;
+
+  function serve(files: Record<string, unknown>) {
+    cache = fakeCaches();
+    vi.stubGlobal("caches", cache.impl);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const hit = Object.entries(files).find(([path]) => url.endsWith(path));
+        return hit ? new Response(JSON.stringify(hit[1])) : new Response("", { status: 404 });
+      }),
+    );
+    for (const n of [1, 2, 3]) cache.store(AUDIO_CACHE_NAME).set(rec(n), "x");
+  }
+  const unitFiles = {
+    "units/u1.json": { positions: [{ skills: [{ path: "units/u1/skills/a.json" }] }] },
+    "units/u2.json": { positions: [{ skills: [{ path: "units/u2/skills/b.json" }] }] },
+    "lexemes.json": {},
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("finds every recording already on the device, without storing the lessons it read", async () => {
+    serve({ ...unitFiles, "units/u1/skills/a.json": play(1, 2), "units/u2/skills/b.json": play(2, 3) });
+    const onDevice = await inspectOnDevice(course, manifest, 0, audioIndex);
+    expect(onDevice.unitAudio?.get("v")).toEqual(new Set(["u1", "u2"]));
+    expect(onDevice.unitAudioUnknown?.size).toBe(0);
+    const stored = [...cache.store(contentCacheName("fa", 9)).keys()].map((url) => url.slice(ROOT.length));
+    expect(stored.some((path) => path.startsWith("units/"))).toBe(false);
+  });
+
+  it("counts only the recording that changed", async () => {
+    serve({ ...unitFiles, "units/u1/skills/a.json": play(1, 2), "units/u2/skills/b.json": play(2, 9) });
+    const onDevice = await inspectOnDevice(course, manifest, 0, audioIndex);
+    expect(onDevice.unitAudio?.get("v")).toEqual(new Set(["u1"]));
+    expect(onDevice.unitAudioMissing?.get("v")?.get("u2")).toBe(0.5);
+  });
+
+  it("marks a unit unknown when its lessons can't be fetched", async () => {
+    serve({ ...unitFiles, "units/u1/skills/a.json": play(1) });
+    const onDevice = await inspectOnDevice(course, manifest, 0, audioIndex);
+    expect([...(onDevice.unitAudioUnknown ?? [])]).toEqual(["u2"]);
   });
 });

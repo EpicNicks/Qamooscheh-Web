@@ -89,6 +89,26 @@ export async function fetchContentJson<T>(url: string, cacheName: string, accept
   return JSON.parse(new TextDecoder().decode(await fetchContentBytes(url, cacheName, accept))) as T;
 }
 
+/**
+ * Reads a versioned JSON file for sizing only: from `cacheName` when it holds
+ * it, else fetched and NOT stored, so a read for a figure never keeps a file
+ * outside the learner's download choice. Throws on a failure or after `timeoutMs`.
+ */
+export async function peekContentJson<T>(url: string, cacheName: string, timeoutMs = 10_000): Promise<T> {
+  const cache = await openCache(cacheName);
+  const hit = cache ? await cache.match(url).catch(() => undefined) : undefined;
+  if (hit) {
+    try {
+      return (await hit.json()) as T;
+    } catch {
+      // Unreadable copy: read it from the network instead.
+    }
+  }
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`);
+  return (await response.json()) as T;
+}
+
 // --- Pruning --------------------------------------------------------------
 
 // A lesson in progress pins the course version it started with (domain/lessonPin.ts),

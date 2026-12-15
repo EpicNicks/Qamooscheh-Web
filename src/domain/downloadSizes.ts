@@ -27,6 +27,14 @@ export interface OnDevice {
   unitText?: ReadonlySet<string>;
   /** Voice id -> unit keys every recording of which, in that voice, is cached. */
   unitAudio?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * Voice id -> unit key -> the share (0..1) of the unit's recordings, in that voice, still missing.
+   * Read from the unit's own lessons, so it is known for an update whose lessons are not downloaded yet.
+   * The unit's `audioBytes` scaled by it is an estimate (recordings differ in size).
+   */
+  unitAudioMissing?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  /** Unit keys whose recordings could not be worked out (their lessons could not be read): counted in full, as an estimate. */
+  unitAudioUnknown?: ReadonlySet<string>;
   /** Voice id -> the share (0..1) of that voice's recordings still missing, when known. */
   voiceMissing?: ReadonlyMap<string, number>;
 }
@@ -131,7 +139,15 @@ export function audioDownloadSize(
       // A unit the voice recorded nothing for is left out of its map: zero, not unknown.
       for (const i of missingUnits) {
         const unitBytes = units[i].audioBytes?.[voice] ?? 0;
-        bytes += isSize(unitBytes) ? unitBytes : 0;
+        const full = isSize(unitBytes) ? unitBytes : 0;
+        const missing = onDevice.unitAudioMissing?.get(voice)?.get(units[i].id);
+        if (missing !== undefined && missing < 1) {
+          bytes += Math.round(full * Math.max(missing, 0));
+          if (missing > 0) approximate = true;
+        } else {
+          bytes += full;
+          if (missing === undefined && full > 0 && onDevice.unitAudioUnknown?.has(units[i].id)) approximate = true;
+        }
       }
       continue;
     }
