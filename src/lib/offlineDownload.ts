@@ -19,7 +19,7 @@ import { CONTENT_BASE_URL } from "../config";
 import { getAudioIndex, getCourseManifest, getLexemeIndex, getSkillArtifact, getThemeIndex, getUnitArtifact, getVerbIndex } from "../api/content";
 import { unitKeysInScope, unitWindow, type DownloadScope, type OnDevice } from "../domain/downloadSizes";
 import { keepsVersionFile, themeLessonPaths, unitRecordingPaths, unitSkillPaths, voiceRecordingPaths } from "../domain/offlineFiles";
-import { contentCacheName, parseContentCacheName, setContentStorePolicy } from "./contentCache";
+import { contentCacheName, parseContentCacheName, peekContentJson, setContentStorePolicy } from "./contentCache";
 import { loadLocalAppPrefs, type OfflineDownloadChoice } from "./localAppPrefs";
 import type { CourseRef } from "../types/api";
 import type { AudioIndexArtifact, CourseManifest, LexemeIndex, SkillArtifact, UnitArtifact } from "../types/content";
@@ -392,21 +392,34 @@ export async function inspectOnDevice(
     } catch {
       lexemes = undefined;
     }
+    const cacheName = contentCacheName(code, version);
+    // Read for sizing only (never stored): an update's lessons aren't on the device yet.
+    const peek = <T,>(path: string) => peekContentJson<T>(resolve(root, path), cacheName);
+    const unitAudio = onDevice.unitAudio as Map<string, Set<string>>;
+    const unitMissing = new Map<string, Map<string, number>>();
+    const unknown = new Set<string>();
+    onDevice.unitAudioMissing = unitMissing;
+    onDevice.unitAudioUnknown = unknown;
     for (const i of unitWindow(manifest.units.length, currentIndex, "window")) {
       const ref = manifest.units[i];
-      const unit = unitsByKey.get(ref.id);
-      if (!unit || !lexemes) continue;
       let skills: SkillArtifact[];
       try {
-        skills = await fetchSkills(course, unitSkillPaths(unit));
+        if (!lexemes) throw new Error("no lexemes");
+        const unit = unitsByKey.get(ref.id) ?? (await peek<UnitArtifact>(ref.path));
+        skills = await mapLimit(unitSkillPaths(unit), (path) => peek<SkillArtifact>(path));
       } catch {
+        unknown.add(ref.id);
         continue;
       }
       for (const voice of voices) {
         const paths = unitRecordingPaths(skills, lexemes, [voice]);
-        if (paths.every((path) => audio.has(resolve(root, path)))) {
-          const map = onDevice.unitAudio as Map<string, Set<string>>;
-          map.set(voice, (map.get(voice) ?? new Set()).add(ref.id));
+        const missing = paths.filter((path) => !audio.has(resolve(root, path))).length;
+        if (missing === 0) {
+          unitAudio.set(voice, (unitAudio.get(voice) ?? new Set()).add(ref.id));
+        } else {
+          const byUnit = unitMissing.get(voice) ?? new Map<string, number>();
+          byUnit.set(ref.id, missing / paths.length);
+          unitMissing.set(voice, byUnit);
         }
       }
     }
