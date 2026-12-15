@@ -183,6 +183,8 @@ export function useAllSkillArtifacts(course: CourseRef | null | undefined): {
   skillsByUnitAndKey: Map<string, SkillArtifact>;
   skillKeys: string[];
   skillsReady: boolean;
+  /** Units with a lesson that couldn't be read: offline, outside what this device downloaded (lib/offlineDownload.ts). */
+  unavailableUnitKeys: Set<string>;
   isLoading: boolean;
   isError: boolean;
 } {
@@ -212,18 +214,26 @@ export function useAllSkillArtifacts(course: CourseRef | null | undefined): {
   });
 
   const skillsByUnitAndKey = new Map<string, SkillArtifact>();
+  // A lesson that failed, or is waiting for a connection to retry, leaves its
+  // unit drawn as a header only rather than failing the whole path: offline,
+  // only the units this device downloaded can open.
+  const unavailableUnitKeys = new Set<string>();
   allSkillRefs.forEach(({ unitKey, ref }, i) => {
-    const data = skillResults[i]?.data;
-    if (data) skillsByUnitAndKey.set(`${unitKey}/${ref.id}`, data);
+    const result = skillResults[i];
+    if (result?.data) skillsByUnitAndKey.set(`${unitKey}/${ref.id}`, result.data);
+    else if (result?.isError || result?.fetchStatus === "paused") unavailableUnitKeys.add(unitKey);
   });
+  const settled = skillResults.every((r) => r.data != null || r.isError || r.fetchStatus === "paused");
 
   return {
     manifestOrderedUnits,
     skillsByUnitAndKey,
-    skillKeys: allSkillRefs.map(({ unitKey, ref }) => `${unitKey}/${ref.id}`),
-    skillsReady: allSkillRefs.length > 0 && skillResults.every((r) => r.data != null),
-    isLoading: manifestQuery.isLoading || unitsLoading || skillResults.some((r) => r.isLoading),
-    isError: manifestQuery.isError || unitsError || skillResults.some((r) => r.isError),
+    // The unavailable units are part of the signature, so the path is redrawn when they come back.
+    skillKeys: [...allSkillRefs.map(({ unitKey, ref }) => `${unitKey}/${ref.id}`), ...[...unavailableUnitKeys].map((key) => `!${key}`)],
+    skillsReady: allSkillRefs.length > 0 && settled,
+    unavailableUnitKeys,
+    isLoading: manifestQuery.isLoading || unitsLoading || (!settled && skillResults.some((r) => r.isLoading)),
+    isError: manifestQuery.isError || unitsError || (allSkillRefs.length > 0 && unavailableUnitKeys.size === manifestOrderedUnits.length),
   };
 }
 
@@ -240,7 +250,7 @@ export function useCoursePath(
   course: CourseRef | null | undefined,
   position: PositionKey | null | undefined,
 ): { path: PathUnit[]; isLoading: boolean; isError: boolean } {
-  const { manifestOrderedUnits, skillsByUnitAndKey, skillKeys, skillsReady, isLoading, isError } =
+  const { manifestOrderedUnits, skillsByUnitAndKey, skillKeys, skillsReady, unavailableUnitKeys, isLoading, isError } =
     useAllSkillArtifacts(course);
   // Finished skills, joined onto the manifest's branches for the path's
   // per-branch marks (the backend reports only the cursor). A failed or
@@ -289,6 +299,10 @@ export function useCoursePath(
         // they form positions (keeping these indices comparable with the
         // cursor); every other skill keeps where it was published, as the
         // standard position it follows, so the road can branch it off there.
+        // Offline and not downloaded: only its header is drawn.
+        if (unavailableUnitKeys.has(unit.id)) {
+          return { unitKey: unit.id, title: unit.title, standardPositions: [], otherSkills: [], unavailable: true };
+        }
         return {
           unitKey: unit.id,
           title: unit.title,

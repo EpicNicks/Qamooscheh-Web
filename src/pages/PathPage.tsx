@@ -112,8 +112,14 @@ export function PathPage() {
               <BookIcon size="1.25rem" />
             </Link>
           </h2>
-          {nextUnitEntryTarget?.unitKey === unit.unitKey && <PlacementTestNode target={nextUnitEntryTarget} />}
-          <SkillRoad unit={unit} nextSkipTarget={nextSkipTarget} />
+          {unit.unavailable ? (
+            <p className={styles.unavailable}>Go online to open this unit</p>
+          ) : (
+            <>
+              {nextUnitEntryTarget?.unitKey === unit.unitKey && <PlacementTestNode target={nextUnitEntryTarget} />}
+              <SkillRoad unit={unit} nextSkipTarget={nextSkipTarget} />
+            </>
+          )}
         </section>
       ))}
       <JumpToCurrentButton containerRef={pageRef} watchKey={path} />

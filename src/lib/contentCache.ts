@@ -14,6 +14,21 @@ export type AcceptBytes = (bytes: ArrayBuffer) => void | Promise<void>;
 
 const inFlight = new Map<string, Promise<ArrayBuffer>>();
 
+/**
+ * Whether a file just downloaded may be stored in its version's cache. Every
+ * file is, unless the learner chose to keep only a window of units offline
+ * (lib/offlineDownload.ts installs that rule): a unit's lessons outside it are
+ * then read from the network and not kept.
+ */
+export type ContentStorePolicy = (url: string, cacheName: string) => boolean;
+
+let storePolicy: ContentStorePolicy = () => true;
+
+/** Replaces the rule above; null restores "store everything". */
+export function setContentStorePolicy(policy: ContentStorePolicy | null): void {
+  storePolicy = policy ?? (() => true);
+}
+
 async function openCache(cacheName: string): Promise<Cache | null> {
   if (typeof caches === "undefined") return null;
   try {
@@ -43,7 +58,7 @@ async function download(url: string, cacheName: string, accept?: AcceptBytes): P
   // The whole body is read before anything is stored, so a dropped connection never leaves a partial entry.
   const bytes = await response.arrayBuffer();
   await accept?.(bytes);
-  if (cache && response.status === 200) {
+  if (cache && response.status === 200 && storePolicy(url, cacheName)) {
     const headers = new Headers();
     const type = response.headers.get("Content-Type");
     if (type) headers.set("Content-Type", type);
@@ -85,7 +100,7 @@ let liveCourse: { code: string; version: number } | null = null;
 /** Versions of the live course kept besides pinned and in-use ones (a learner between versions still needs the older one). */
 export const KEEP_LIVE_VERSIONS = 3;
 
-function parseCacheName(name: string): { code: string; version: number } | null {
+export function parseContentCacheName(name: string): { code: string; version: number } | null {
   const at = name.lastIndexOf("/v");
   if (!name.startsWith(CACHE_PREFIX) || at < 0) return null;
   const version = Number(name.slice(at + 2));
@@ -144,7 +159,7 @@ export async function pruneContentCaches(live?: { code: string; version: number 
     const keep = new Set([...pinned.keys(), ...(await lockedElsewhere())]);
     const parsed = new Map<string, { code: string; version: number }>();
     for (const name of await caches.keys()) {
-      const entry = parseCacheName(name);
+      const entry = parseContentCacheName(name);
       if (entry) parsed.set(name, entry);
     }
     const latest = new Map<string, number>();

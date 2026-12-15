@@ -54,6 +54,8 @@ export interface PathUnitInput {
   title: string;
   standardPositions: PathPositionInput[];
   otherSkills: PathSkillInput[];
+  /** Its lessons couldn't be read (offline, not downloaded); the unit is drawn as its header only. */
+  unavailable?: boolean;
 }
 
 export interface PathSkill extends PathSkillInput {
@@ -89,6 +91,8 @@ export interface PathUnit {
   otherSkills: PathSkill[];
   /** A deferred unit: at least one live stowed lesson. Never drawn as complete. */
   deferred: boolean;
+  /** Its lessons couldn't be read (offline, not downloaded): drawn as its header only. */
+  unavailable?: boolean;
 }
 
 export interface PositionKey {
@@ -239,7 +243,15 @@ export function computePathProgress(
     });
 
     const deferred = standardPositions.some((p) => p.skills.some((s) => s.stowed));
-    return { unitKey: unit.unitKey, number: unitIndex + 1, title: unit.title, standardPositions, otherSkills, deferred };
+    return {
+      unitKey: unit.unitKey,
+      number: unitIndex + 1,
+      title: unit.title,
+      standardPositions,
+      otherSkills,
+      deferred,
+      ...(unit.unavailable ? { unavailable: true } : {}),
+    };
   });
 }
 

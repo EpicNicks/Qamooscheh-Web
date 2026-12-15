@@ -40,10 +40,10 @@ function loadWorker({ build, cached = {} }: { build?: { version: string; files: 
   new Function("self", "caches", "fetch", "Request", "Response", source)(self, caches, fetch, Request, Response);
 
   /** Dispatches a fetch and returns what the worker answered with, or null if it let the browser handle it. */
-  const request = async (url: string, init: { mode?: string; method?: string } = {}) => {
+  const request = async (url: string, init: { mode?: string; method?: string; headers?: Record<string, string> } = {}) => {
     let answer = null as Promise<Response> | null;
     listeners.get("fetch")?.({
-      request: { url, mode: init.mode ?? "cors", method: init.method ?? "GET" },
+      request: { url, mode: init.mode ?? "cors", method: init.method ?? "GET", headers: new Headers(init.headers) },
       respondWith: (response: Promise<Response>) => (answer = response),
     });
     return answer ? await answer : null;
@@ -115,5 +115,47 @@ describe("service worker", () => {
     const { request } = loadWorker({ cached: { "grader:fa/v3": { [file]: "grader" } } });
     expect(await (await request(file))?.text()).toBe("grader");
     expect(await request(`${SCOPE}grader/index.json`)).toBeNull();
+  });
+
+  describe("downloaded course content", () => {
+    const CDN = "https://cdn.parsling.test";
+    const unit = `${CDN}/course/fa/v9/units/01-greetings/skills/01-hello.json`;
+    const recording = `${CDN}/audio/d308ffce4887df95e7b915738a2d69a4f6613b8ec2b90d656809fb7b6b973d28.mp3`;
+
+    it("answers a version's files from that version's cache", async () => {
+      const { request } = loadWorker({ cached: { "content:fa/v8": { [unit.replace("v9", "v8")]: "old" }, "content:fa/v9": { [unit]: "lesson" } } });
+      expect(await (await request(unit))?.text()).toBe("lesson");
+    });
+
+    it("answers recordings from the shared recordings cache", async () => {
+      const { request } = loadWorker({ cached: { "audio:recordings": { [recording]: "mp3 bytes" } } });
+      expect(await (await request(recording, { mode: "no-cors" }))?.text()).toBe("mp3 bytes");
+    });
+
+    it("cuts the byte range a media element asks for from a cached recording", async () => {
+      const { request } = loadWorker({ cached: { "audio:recordings": { [recording]: "0123456789" } } });
+      const part = await request(recording, { mode: "no-cors", headers: { Range: "bytes=2-5" } });
+      expect(part?.status).toBe(206);
+      expect(part?.headers.get("Content-Range")).toBe("bytes 2-5/10");
+      expect(await part?.text()).toBe("2345");
+      const open = await request(recording, { headers: { Range: "bytes=7-" } });
+      expect(await open?.text()).toBe("789");
+      const suffix = await request(recording, { headers: { Range: "bytes=-3" } });
+      expect(await suffix?.text()).toBe("789");
+      expect((await request(recording, { headers: { Range: "bytes=20-" } }))?.status).toBe(416);
+    });
+
+    it("goes to the network for what isn't downloaded", async () => {
+      const { request, fetch } = loadWorker({ cached: { "audio:recordings": {} } });
+      fetch.mockResolvedValueOnce(new Response("streamed"));
+      expect(await (await request(recording))?.text()).toBe("streamed");
+      fetch.mockResolvedValueOnce(new Response("fetched"));
+      expect(await (await request(unit))?.text()).toBe("fetched");
+    });
+
+    it("leaves the app's own pages alone even when their path looks like a course file", async () => {
+      const { request } = loadWorker();
+      expect(await request(`${SCOPE}course/fa/v9/x`, { mode: "navigate" })).toBeNull();
+    });
   });
 });

@@ -13,6 +13,22 @@
 // don't inherit each other's dismissals.
 import { safeStorage } from "./safeStorage";
 import type { RemixContents } from "../domain/remixContents";
+import type { DownloadScope } from "../domain/downloadSizes";
+
+/**
+ * One course's offline download choice on this device (ledger:
+ * course-offline-download-choice). The text and audio choices are separate;
+ * null is "not chosen", which keeps the old behaviour: text cached as it is
+ * read, recordings streamed.
+ */
+export interface OfflineDownloadChoice {
+  text: DownloadScope | null;
+  audio: DownloadScope | null;
+  /** The voices whose recordings the audio choice downloads. */
+  voices: string[];
+  /** What the last finished download held, so the next one can tell a new version from a moved window. */
+  applied?: { version: number; textUnits: string[]; audioUnits: string[] };
+}
 
 /** Which virtual keyboard a learner sees for a given language — a UI choice, not an FSRS/grading concern, so it lives here rather than in usePrefs. */
 export interface KeyboardInputMethod {
@@ -253,6 +269,13 @@ export interface LocalAppPrefs {
   displayPrefsMigrated: boolean;
   /** Courses whose one-time "turn off vowel marks?" offer was answered (Qamooscheh-Android#180), here or on another device. */
   vowelMarksOfferAnswered: string[];
+  /**
+   * Course code -> what to keep downloaded on this device (lib/offlineDownload.ts).
+   * Per device and never synced: how much a device can hold is the device's.
+   */
+  offlineDownloads: Record<string, OfflineDownloadChoice>;
+  /** Courses whose download choice modals have come up on this device, so first open asks once; a dismissed modal saves no choice. */
+  offlineDownloadPrompted: string[];
 }
 
 const DEFAULTS: LocalAppPrefs = {
@@ -292,6 +315,8 @@ const DEFAULTS: LocalAppPrefs = {
   displayPrefsPending: [],
   displayPrefsMigrated: false,
   vowelMarksOfferAnswered: [],
+  offlineDownloads: {},
+  offlineDownloadPrompted: [],
 };
 
 /** This build's default for every pref: what a reading aid the server holds as null falls back to. */

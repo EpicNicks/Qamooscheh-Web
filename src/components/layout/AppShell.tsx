@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/useAuth";
 import { useBootstrap } from "../../hooks/useBootstrap";
 import { usePruneContentCaches } from "../../hooks/useContentCache";
 import { SyncRejectionBanner } from "./SyncRejectionBanner";
+import { OfflineDownloadPrompt } from "../offline/OfflineDownloadPrompt";
 import { useOfflineQueueFlush } from "../../hooks/useOfflineQueueFlush";
 import { useFlashcardReplay } from "../../hooks/useFlashcardReplay";
 import { useDisplayPrefsSync } from "../../hooks/useDisplayPrefsSync";
@@ -166,6 +167,7 @@ export function AppShell() {
           </div>
         </main>
       </div>
+      <OfflineDownloadPrompt hidden={isLessonMode} />
     </div>
   );
 }
