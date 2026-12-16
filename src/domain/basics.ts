@@ -1,5 +1,6 @@
 // Journey Basics rules (API_SPEC.md §2.21, ledger `journey-basics`). Pure: no
 // grader and no review scheduling, since an answer is an option index.
+import type { PathUnit } from "./pathProgress";
 import type { BasicsLesson, BasicsQuestion } from "../types/content";
 
 export type BasicsStatus = "completed" | "skipped";
@@ -25,6 +26,19 @@ export function basicsStatuses(progress: BasicsProgressKeys | undefined, pending
   for (const key of progress?.completedKeys ?? []) statuses.set(key, "completed");
   for (const { action, lessonKey } of pending) if (action === "complete") statuses.set(lessonKey, "completed");
   return statuses;
+}
+
+/**
+ * Whether quitting `quitSkillKey` partway should ask about Journey Basics:
+ * only in the Journey's first unit, and only to a learner who hasn't finished
+ * or skipped any of it yet.
+ */
+export function offersBasics(
+  quitSkillKey: string,
+  path: readonly { standardPositions: readonly { skills: readonly Pick<PathUnit["standardPositions"][number]["skills"][number], "skillKey">[] }[] }[],
+  statuses: ReadonlyMap<string, BasicsStatus>,
+): boolean {
+  return statuses.size === 0 && (path[0]?.standardPositions.some(({ skills }) => skills.some((skill) => skill.skillKey === quitSkillKey)) ?? false);
 }
 
 /** The suggested lesson: the first neither completed nor skipped. Nothing is ever locked. */

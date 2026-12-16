@@ -74,6 +74,8 @@ export function useBasics() {
     available: basicsPath != null,
     lessons,
     statuses,
+    /** False until this learner's progress is known, from the server or this device. */
+    statusesKnown: known !== undefined || progress.isError,
     next: nextBasicsLesson(lessons ?? [], statuses),
     record,
     isLoading: bootstrap.isLoading || manifest.isLoading || artifact.isLoading,

@@ -23,6 +23,14 @@ export async function slidePage(element: HTMLElement | null, from: number, to: n
   }
 }
 
+/** Scrolls to the top, where the vine is, so it's plain where Basics lies. Resolves once there (or after a moment, if interrupted). */
+export async function scrollToVine(): Promise<void> {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: still ? "instant" : "smooth" });
+  const deadline = performance.now() + 1000;
+  while (window.scrollY > 0 && performance.now() < deadline) await new Promise(requestAnimationFrame);
+}
+
 /** Location state PathPage reads: come back to the top, where the vine is, not to the current Parsle. */
 export const FROM_BASICS = { fromBasics: true } as const;
 

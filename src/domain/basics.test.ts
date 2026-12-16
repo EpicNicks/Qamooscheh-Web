@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addBasicsAction, afterBasicsAnswer, basicsOptionOrder, basicsRecordingPaths, basicsStatuses, nextBasicsLesson, splitHighlight, type BasicsAction } from "./basics";
+import { offersBasics, addBasicsAction, afterBasicsAnswer, basicsOptionOrder, basicsRecordingPaths, basicsStatuses, nextBasicsLesson, splitHighlight, type BasicsAction } from "./basics";
 
 const act = (action: BasicsAction["action"], lessonKey: string): BasicsAction => ({ action, lessonKey, courseCode: "fa", occurredAt: "2026-12-16T00:00:00Z" });
 const lessons = [{ key: "one" }, { key: "two" }, { key: "three" }];
@@ -21,6 +21,18 @@ describe("progress", () => {
     expect(completed).toEqual([act("complete", "one")]);
     expect(addBasicsAction(completed, act("skip", "one"))).toEqual(completed);
     expect(addBasicsAction(completed, { ...act("skip", "one"), courseCode: "ja" })).toHaveLength(2);
+  });
+});
+
+describe("offer on quitting a Parsle", () => {
+  const unit = (skillKey: string) => ({ standardPositions: [{ skills: [{ skillKey }] }] });
+  const path = [unit("hello"), unit("food")];
+
+  it("is made in the first unit only, to someone who hasn't touched Basics", () => {
+    expect(offersBasics("hello", path, new Map())).toBe(true);
+    expect(offersBasics("food", path, new Map())).toBe(false);
+    expect(offersBasics("hello", path, new Map([["one", "skipped"]]))).toBe(false);
+    expect(offersBasics("hello", [], new Map())).toBe(false);
   });
 });
 

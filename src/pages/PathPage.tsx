@@ -6,6 +6,7 @@ import { useCoursePath } from "../hooks/useCourseContent";
 import { useJourneyTransition } from "../hooks/useJourneyTransition";
 import { findNextStandardTarget, findNextUnitEntryTarget, unitHeading } from "../domain/pathProgress";
 import { BasicsEntrance } from "../components/basics/BasicsEntrance";
+import { BasicsOffer } from "../components/basics/BasicsOffer";
 import { SkillRoad } from "../components/path/SkillRoad";
 import { PlacementTestNode } from "../components/path/PlacementTestNode";
 import { DailyGoalRing } from "../components/path/DailyGoalRing";
@@ -137,6 +138,7 @@ export function PathPage() {
       ))}
       <JumpToCurrentButton containerRef={pageRef} watchKey={path} />
       <StowReminderModal path={path} />
+      <BasicsOffer path={path} pageRef={pageRef} />
     </PathThemeProvider>
   );
 }
