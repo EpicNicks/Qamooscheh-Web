@@ -6,7 +6,7 @@
 import { CONTENT_BASE_URL } from "../config";
 import { contentCacheName, fetchContentJson } from "../lib/contentCache";
 import { verifyManifestBytes } from "../lib/sha256";
-import type { AudioIndexArtifact, CourseManifest, LexemeIndex, SkillArtifact, ThemeIndexArtifact, UnitArtifact, VerbIndex } from "../types/content";
+import type { AudioIndexArtifact, BasicsArtifact, CourseManifest, LexemeIndex, SkillArtifact, ThemeIndexArtifact, UnitArtifact, VerbIndex } from "../types/content";
 
 function courseRoot(courseCode: string, version: number): string {
   return `${CONTENT_BASE_URL}/course/${courseCode}/v${version}`;
@@ -56,6 +56,10 @@ export function getThemeIndex(
 
 export function getAudioIndex(courseCode: string, version: number, audioIndexPath: string): Promise<AudioIndexArtifact> {
   return fetchJson<AudioIndexArtifact>(courseCode, version, audioIndexPath);
+}
+
+export function getBasicsArtifact(courseCode: string, version: number, basicsPath: string): Promise<BasicsArtifact> {
+  return fetchJson<BasicsArtifact>(courseCode, version, basicsPath);
 }
 
 /**

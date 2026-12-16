@@ -19,7 +19,7 @@ export interface DownloadSize {
 
 /** What of a course version is already on this device. Everything left out counts as missing. */
 export interface OnDevice {
-  /** lexemes.json, themes.json, audio.json and verbs.json are all cached. */
+  /** lexemes.json, themes.json, audio.json, verbs.json and basics.json are all cached. */
   indexes?: boolean;
   /** Every theme lesson under lessons/ is cached. */
   themeLessons?: boolean;
@@ -37,6 +37,8 @@ export interface OnDevice {
   unitAudioUnknown?: ReadonlySet<string>;
   /** Voice id -> the share (0..1) of that voice's recordings still missing, when known. */
   voiceMissing?: ReadonlyMap<string, number>;
+  /** Voices whose Journey Basics recordings are all cached. */
+  basicsAudio?: ReadonlySet<string>;
 }
 
 /** Just the parts of the manifest and audio.json the arithmetic reads. */
@@ -76,7 +78,7 @@ export function textDownloadSize(source: SizeSource, currentUnitIndex: number, s
   let bytes = 0;
   if (!onDevice.indexes) {
     if (!isSize(sizes?.indexBytes)) return null;
-    bytes += sizes.indexBytes;
+    bytes += sizes.indexBytes + (sizes.basicsBytes ?? 0);
   }
   if (scope === "whole" && !onDevice.themeLessons) {
     // A course with no theme lessons may leave the field out.
@@ -132,6 +134,8 @@ export function audioDownloadSize(
 
   const window = unitWindow(units.length, currentUnitIndex, scope);
   for (const voice of new Set(voices)) {
+    // Every choice with audio holds the Basics recordings, which belong to no unit.
+    if (!onDevice.basicsAudio?.has(voice)) bytes += source.manifest.sizes?.basicsAudioBytes?.[voice] ?? 0;
     const cached = onDevice.unitAudio?.get(voice);
     const missingUnits = window.filter((i) => !cached?.has(units[i].id));
     if (missingUnits.length === 0) continue;

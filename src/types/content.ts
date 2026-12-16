@@ -34,6 +34,10 @@ export interface ManifestSizes {
   themeLessonBytes?: number;
   /** Voice id -> bytes of the theme lessons' recordings. */
   themeLessonAudioBytes?: Record<string, number>;
+  /** basics.json, on a course that has Journey Basics. Every download keeps it with the indexes. */
+  basicsBytes?: number;
+  /** Voice id -> bytes of the Journey Basics recordings. */
+  basicsAudioBytes?: Record<string, number>;
 }
 
 /** course/{code}/v{version}/manifest.json */
@@ -49,6 +53,48 @@ export interface CourseManifest {
   audioIndexPath?: string;
   /** verbs.json — infinitive -> VerbIndexEntry (`{}` for a course with no verbs). Missing on a manifest published before verb forms were. */
   verbIndexPath?: string;
+  /** basics.json — the Journey Basics lessons (BasicsArtifact). Missing on a course without them. */
+  basicsPath?: string;
+}
+
+/** A piece of script on a Basics card. `show` keeps its vowel marks and is always drawn with them. */
+export interface BasicsExample {
+  show: string;
+  romanization?: string;
+  meaning?: string;
+  /** The part of `show` to pick out, exactly as it is written there. */
+  highlight?: string;
+  /** Missing until recorded: then there is no play button. */
+  audio?: AudioMap;
+}
+
+export interface BasicsQuestion {
+  prompt: string;
+  show?: string;
+  highlight?: string;
+  audio?: AudioMap;
+  options: string[];
+  /** The right option, by index: checked here, never by the grader. */
+  answerIndex: number;
+  /** Keep the authored order (a, e, o) instead of shuffling. */
+  fixedOrder: boolean;
+  /** Shown once answered correctly. */
+  note?: string;
+}
+
+/** basics.json's lesson. Its `drawings` are left out of this type: web has no drawing nodes (ledger `basics-drawing`). */
+export interface BasicsLesson {
+  /** Permanent, and what progress is stored under. */
+  key: string;
+  title: string;
+  glossaryRef?: string;
+  cards: { text: string; examples: BasicsExample[] }[];
+  questions: BasicsQuestion[];
+}
+
+/** basics.json */
+export interface BasicsArtifact {
+  lessons: BasicsLesson[];
 }
 
 /**

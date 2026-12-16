@@ -9,6 +9,8 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { AboutPage } from "./pages/AboutPage";
 import { OnboardingFlow } from "./pages/onboarding/OnboardingFlow";
 import { PathPage } from "./pages/PathPage";
+import { BasicsPage } from "./pages/BasicsPage";
+import { BasicsLessonPage } from "./pages/BasicsLessonPage";
 import { CategoryPage } from "./pages/CategoryPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
 import { GlossaryEntryPage } from "./pages/GlossaryEntryPage";
@@ -75,6 +77,9 @@ export default function App() {
       >
         <Route index element={<Navigate to="/path" replace />} />
         <Route path="/path" element={<PathPage />} />
+        {/* Journey Basics checks its own answers, by option, so it doesn't wait for the grader. */}
+        <Route path="/basics" element={<BasicsPage />} />
+        <Route path="/basics/:lessonKey" element={<BasicsLessonPage />} />
         <Route path="/library/:category" element={<CategoryPage />} />
         {/* Root lists/accordions the tree; the wildcard route is any leaf entry's term page — GlossaryTree only ever links into it via its full id path, never a bare /glossary/*. */}
         <Route path="/glossary" element={<GlossaryPage />} />

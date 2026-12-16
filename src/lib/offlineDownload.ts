@@ -16,13 +16,14 @@
 //   AUDIO_OWNERS_CACHE_NAME); a recording no course needs any more is deleted.
 //   Units share recordings, which is why nothing is deleted by unit.
 import { CONTENT_BASE_URL } from "../config";
-import { getAudioIndex, getCourseManifest, getLexemeIndex, getSkillArtifact, getThemeIndex, getUnitArtifact, getVerbIndex } from "../api/content";
+import { getAudioIndex, getBasicsArtifact, getCourseManifest, getLexemeIndex, getSkillArtifact, getThemeIndex, getUnitArtifact, getVerbIndex } from "../api/content";
 import { unitKeysInScope, unitWindow, type DownloadScope, type OnDevice } from "../domain/downloadSizes";
+import { basicsRecordingPaths } from "../domain/basics";
 import { keepsVersionFile, themeLessonPaths, unitRecordingPaths, unitSkillPaths, voiceRecordingPaths } from "../domain/offlineFiles";
 import { contentCacheName, parseContentCacheName, peekContentJson, setContentStorePolicy } from "./contentCache";
 import { loadLocalAppPrefs, type OfflineDownloadChoice } from "./localAppPrefs";
 import type { CourseRef } from "../types/api";
-import type { AudioIndexArtifact, CourseManifest, LexemeIndex, SkillArtifact, UnitArtifact } from "../types/content";
+import type { AudioIndexArtifact, BasicsArtifact, CourseManifest, LexemeIndex, SkillArtifact, UnitArtifact } from "../types/content";
 
 /** The shared, content-addressed recordings (…/audio/{sha256}.{ext}). public/sw.js reads this name. */
 export const AUDIO_CACHE_NAME = "audio:recordings";
@@ -226,6 +227,7 @@ interface CourseFiles {
   lexemes: LexemeIndex;
   audioIndex: AudioIndexArtifact | undefined;
   units: UnitArtifact[];
+  basics: BasicsArtifact | undefined;
 }
 
 /** The manifest, the indexes and every unit's JSON: what any choice downloads first. */
@@ -233,15 +235,16 @@ async function fetchCourseBase(course: CourseRef, signal?: AbortSignal): Promise
   const { code, version } = course;
   const manifest = await getCourseManifest(code, version, course.manifestSha256);
   throwIfAborted(signal);
-  const [lexemes, themes, audioIndex] = await Promise.all([
+  const [lexemes, themes, audioIndex, basics] = await Promise.all([
     getLexemeIndex(code, version, manifest.lexemeIndexPath),
     getThemeIndex(code, version, manifest.themeIndexPath),
     manifest.audioIndexPath ? getAudioIndex(code, version, manifest.audioIndexPath) : Promise.resolve(undefined),
+    manifest.basicsPath ? getBasicsArtifact(code, version, manifest.basicsPath) : Promise.resolve(undefined),
     manifest.verbIndexPath ? getVerbIndex(code, version, manifest.verbIndexPath) : Promise.resolve(undefined),
   ]);
   throwIfAborted(signal);
   const units = await mapLimit(manifest.units, (ref) => getUnitArtifact(code, version, ref.path), signal);
-  return { manifest, lexemes, themes, audioIndex, units };
+  return { manifest, lexemes, themes, audioIndex, units, basics };
 }
 
 const fetchSkills = (course: CourseRef, paths: readonly string[], signal?: AbortSignal): Promise<SkillArtifact[]> =>
@@ -295,6 +298,7 @@ export async function syncOfflineDownload({ course, currentUnitKey, choice, sign
       if (paths === null) {
         const skills = audioUnits.flatMap((unitKey) => skillsByUnit.get(unitKey) ?? []);
         paths = unitRecordingPaths(choice.audio === "whole" ? [...skills, ...themeSkills] : skills, base.lexemes, voices);
+        paths = [...new Set([...paths, ...basicsRecordingPaths(base.basics?.lessons ?? [], voices)])];
       }
       const root = versionRoot(code, course.version);
       recordings = paths.map((path) => resolve(root, path));
@@ -351,7 +355,7 @@ export async function inspectOnDevice(
   const audio = await cachedUrls(await openCache(AUDIO_CACHE_NAME));
   const has = (path: string) => text.has(resolve(root, path));
 
-  const indexPaths = [manifest.lexemeIndexPath, manifest.themeIndexPath, manifest.audioIndexPath, manifest.verbIndexPath].filter(
+  const indexPaths = [manifest.lexemeIndexPath, manifest.themeIndexPath, manifest.audioIndexPath, manifest.verbIndexPath, manifest.basicsPath].filter(
     (path): path is string => !!path,
   );
   const onDevice: OnDevice = { indexes: indexPaths.every(has), unitText: new Set(), unitAudio: new Map(), voiceMissing: new Map() };
@@ -383,6 +387,13 @@ export async function inspectOnDevice(
       const missing = paths.filter((path) => !audio.has(resolve(root, path))).length;
       (onDevice.voiceMissing as Map<string, number>).set(voice, missing / paths.length);
     }
+  }
+
+  const basics = manifest.basicsPath ? await readCached<BasicsArtifact>(manifest.basicsPath) : null;
+  if (basics) {
+    onDevice.basicsAudio = new Set(
+      voices.filter((voice) => basicsRecordingPaths(basics.lessons, [voice]).every((path) => audio.has(resolve(root, path)))),
+    );
   }
 
   if (audio.size > 0 && voices.length > 0) {
