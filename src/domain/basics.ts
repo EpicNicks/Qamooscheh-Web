@@ -46,6 +46,15 @@ export function nextBasicsLesson<T extends Pick<BasicsLesson, "key">>(lessons: r
   return lessons.find((lesson) => !statuses.has(lesson.key)) ?? null;
 }
 
+/**
+ * Whether completing `lessonKey` finishes Basics: every lesson is then
+ * completed (a skip doesn't count) and this one wasn't already, so the closing
+ * screen shows once, on the completion that finishes the set.
+ */
+export function finishesBasics(lessons: readonly Pick<BasicsLesson, "key">[], statuses: ReadonlyMap<string, BasicsStatus>, lessonKey: string): boolean {
+  return statuses.get(lessonKey) !== "completed" && lessons.every((lesson) => lesson.key === lessonKey || statuses.get(lesson.key) === "completed");
+}
+
 /** Adds an action to the ones waiting, keeping one per lesson. A skip never replaces a completion. */
 export function addBasicsAction(pending: readonly BasicsAction[], next: BasicsAction): BasicsAction[] {
   const same = (a: BasicsAction) => a.courseCode === next.courseCode && a.lessonKey === next.lessonKey;

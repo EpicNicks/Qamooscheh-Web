@@ -265,8 +265,40 @@
   color: var(--color-current);
 }
 
+/* Set apart from the script so a macron (ī) can't be read as a Persian mark (ledger `basics-romanization-face`). */
 .romanization {
+  font-family: var(--font-sans);
+  font-style: italic;
   font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.moreToggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary-hover);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.moreText {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-success-bg);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .meaning {
