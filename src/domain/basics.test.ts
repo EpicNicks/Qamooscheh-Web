@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offersBasics, addBasicsAction, afterBasicsAnswer, basicsOptionOrder, basicsRecordingPaths, basicsStatuses, nextBasicsLesson, splitHighlight, type BasicsAction } from "./basics";
+import { offersBasics, addBasicsAction, finishesBasics, afterBasicsAnswer, basicsOptionOrder, basicsRecordingPaths, basicsStatuses, nextBasicsLesson, splitHighlight, type BasicsAction } from "./basics";
 
 const act = (action: BasicsAction["action"], lessonKey: string): BasicsAction => ({ action, lessonKey, courseCode: "fa", occurredAt: "2026-12-16T00:00:00Z" });
 const lessons = [{ key: "one" }, { key: "two" }, { key: "three" }];
@@ -68,4 +68,22 @@ it("lists each recording of the chosen voices once", () => {
     questions: [{ prompt: "", options: ["a", "b"], answerIndex: 0, fixedOrder: false, audio: { v1: ["x.mp3"], v2: ["y.mp3"] } }],
   };
   expect(basicsRecordingPaths([lesson], ["v1"])).toEqual(["x.mp3"]);
+});
+
+describe("finishing Basics", () => {
+  const statuses = (completed: string[], skipped: string[] = []) => basicsStatuses({ completedKeys: completed, skippedKeys: skipped }, []);
+
+  it("finishes on the completion that leaves every lesson completed", () => {
+    expect(finishesBasics(lessons, statuses(["one", "two"]), "three")).toBe(true);
+    expect(finishesBasics(lessons, statuses(["one"]), "three")).toBe(false);
+  });
+
+  it("doesn't count a skip as finished, but completing a skipped lesson can finish", () => {
+    expect(finishesBasics(lessons, statuses(["one"], ["two"]), "three")).toBe(false);
+    expect(finishesBasics(lessons, statuses(["one", "two"], ["three"]), "three")).toBe(true);
+  });
+
+  it("shows once: replaying a lesson after finishing doesn't finish again", () => {
+    expect(finishesBasics(lessons, statuses(["one", "two", "three"]), "two")).toBe(false);
+  });
 });

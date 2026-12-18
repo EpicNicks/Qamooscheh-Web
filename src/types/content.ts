@@ -88,7 +88,8 @@ export interface BasicsLesson {
   key: string;
   title: string;
   glossaryRef?: string;
-  cards: { text: string; examples: BasicsExample[] }[];
+  /** `more` is the longer text behind the card's "Learn more" button; no button without it. */
+  cards: { text: string; examples: BasicsExample[]; more?: string }[];
   questions: BasicsQuestion[];
 }
 
