@@ -53,6 +53,8 @@ export interface ExerciseSession<TItem, TFeedback> {
  */
 export function useExerciseSession<TItem, TFeedback>(
   course: CourseRef | null | undefined,
+  /** The Parsle this screen plays, for useSkipConfirmation. Left out where there is no single one. */
+  quitSkillKey?: string | null,
 ): ExerciseSession<TItem, TFeedback> {
   const prefs = usePrefs();
   const lexemeIndex = useLexemeIndex(course);
@@ -67,7 +69,7 @@ export function useExerciseSession<TItem, TFeedback>(
   const nativeHints = useShowNativeHints();
   const sentenceRomanization = useShowSentenceRomanization();
   const courseHintMap = useMemo(() => buildLexemeHintMap(lexemeIndex.data), [lexemeIndex.data]);
-  const skip = useSkipConfirmation();
+  const skip = useSkipConfirmation(quitSkillKey);
   // Enter confirms the answer — unless the skip modal is up, which claims
   // Enter/Escape for itself.
   const confirmation = useAnswerConfirmation<TItem, TFeedback>(skip.isConfirming);

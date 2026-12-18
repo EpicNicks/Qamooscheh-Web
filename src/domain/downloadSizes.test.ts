@@ -43,6 +43,24 @@ describe("unitWindow", () => {
   });
 });
 
+describe("Journey Basics", () => {
+  const withBasics: SizeSource = {
+    ...source,
+    manifest: { ...source.manifest, sizes: { ...source.manifest.sizes, basicsBytes: 70, basicsAudioBytes: { setareh: 600 } } },
+  };
+
+  it("comes with the indexes, and its recordings with any unit choice", () => {
+    expect(textDownloadSize(withBasics, 1, "current")).toEqual({ bytes: 10_000 + 70 + 200, approximate: false });
+    expect(textDownloadSize(withBasics, 1, "current", { indexes: true })).toEqual({ bytes: 200, approximate: false });
+    expect(audioDownloadSize(withBasics, 0, "current", ["setareh", "hooman"])).toEqual({ bytes: 1000 + 600 + 2000, approximate: false });
+    expect(audioDownloadSize(withBasics, 0, "current", ["setareh"], { basicsAudio: new Set(["setareh"]) })).toEqual({ bytes: 1000, approximate: false });
+  });
+
+  it("is already in a whole voice's total", () => {
+    expect(audioDownloadSize(withBasics, 0, "whole", ["setareh"])).toEqual({ bytes: 40_000, approximate: false });
+  });
+});
+
 describe("textDownloadSize", () => {
   it("sums the indexes and the window's units", () => {
     expect(textDownloadSize(source, 0, "window")).toEqual({ bytes: 10_000 + 100 + 200 + 300, approximate: false });

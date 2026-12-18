@@ -7,6 +7,7 @@ import { SyncRejectionBanner } from "./SyncRejectionBanner";
 import { OfflineDownloadPrompt } from "../offline/OfflineDownloadPrompt";
 import { useOfflineQueueFlush } from "../../hooks/useOfflineQueueFlush";
 import { useFlashcardReplay } from "../../hooks/useFlashcardReplay";
+import { useBasicsReplay } from "../../hooks/useBasics";
 import { useDisplayPrefsSync } from "../../hooks/useDisplayPrefsSync";
 import { useIsMobile } from "../../hooks/useMediaQuery";
 import { useMobileDrawer } from "../../hooks/useMobileDrawer";
@@ -36,12 +37,13 @@ const NAV_ITEMS: { to: string; label: string; icon: ComponentType<IconProps> }[]
 // Lesson/story/practice/checkpoint are full-screen, focused exercise
 // flows — the header and sidebar would just be a way to accidentally
 // navigate away mid-answer, so neither renders while one of these is active.
-const LESSON_MODE_PATH = /^\/(lesson|story|read|practice|checkpoint)(\/|$)/;
+const LESSON_MODE_PATH = /^\/(lesson|story|read|practice|checkpoint)(\/|$)|^\/basics\/./;
 
 export function AppShell() {
   const { logout } = useAuth();
   const { pendingCount, isFlushing, rejections, dismissRejections } = useOfflineQueueFlush();
   useFlashcardReplay();
+  useBasicsReplay();
   useDisplayPrefsSync();
   const bootstrap = useBootstrap();
   usePruneContentCaches(bootstrap.data?.course);

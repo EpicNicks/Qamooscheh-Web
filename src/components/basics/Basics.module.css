@@ -1,0 +1,367 @@
+/* --- The entrance on the Journey --- */
+
+.entrance {
+  position: relative;
+  height: 112px;
+}
+
+/*
+ * Drawn from far off the left of the column to the road's centre line, and
+ * down behind the first node there. Overflow to the left never adds a scrollbar.
+ */
+.vine {
+  position: absolute;
+  left: -50vw;
+  top: 0;
+  width: calc(50vw + 50%);
+  height: calc(100% + 72px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.vine path,
+.trail::before {
+  stroke: color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
+}
+
+.vine path {
+  fill: none;
+  stroke-width: 5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.entranceNode {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 62%;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entranceNode:hover,
+.entranceNode:focus-visible {
+  background: var(--color-success-bg);
+}
+
+.entranceGlyph {
+  font-family: var(--font-script-fa);
+  font-size: 1.5rem;
+  color: var(--color-primary-hover);
+  white-space: nowrap;
+}
+
+.entranceTitle {
+  display: block;
+  font-weight: 700;
+}
+
+.entranceHint {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* --- The list of lessons --- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.heading {
+  margin: 0;
+}
+
+.intro {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}
+
+.trail {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The vine carries on down the list, behind the numbers. */
+.trail::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  left: 17px;
+  width: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bead {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 3px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-bg);
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.completed .bead {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.next .bead {
+  border-color: var(--color-current);
+  color: var(--color-text);
+}
+
+.lessonButton {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.lessonButton:hover,
+.lessonButton:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.next .lessonButton {
+  border-color: var(--color-current);
+}
+
+.status {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.skip {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skip:hover,
+.skip:focus-visible {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/* --- A lesson --- */
+
+.lesson {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lessonHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lessonHeader > [role="progressbar"] {
+  flex: 1;
+}
+
+.cardText,
+.prompt {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.prompt {
+  font-weight: 700;
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.example,
+.shown {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* Room above and below for the marks being taught. */
+.script {
+  font-size: 2.25rem;
+  line-height: 1.9;
+}
+
+.shown {
+  justify-content: center;
+}
+
+.shown .script {
+  font-size: 3rem;
+}
+
+.highlight {
+  color: var(--color-current);
+}
+
+.romanization {
+  font-weight: 700;
+}
+
+.meaning {
+  color: var(--color-text-muted);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: var(--space-3);
+}
+
+.option {
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.option:not(:disabled):hover,
+.option:not(:disabled):focus-visible {
+  border-color: var(--color-current);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.optionScript {
+  font-size: 1.75rem;
+  line-height: 1.7;
+}
+
+.right {
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+}
+
+.wrong {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.verdict {
+  margin: 0;
+  min-height: 1.5em;
+}
+
+.verdictRight {
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+.verdictWrong {
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+.finished {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  text-align: center;
+}
+
+.finished h1,
+.finished p {
+  margin: 0;
+}
+
+.xp {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-primary-hover);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.offerCheckbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}

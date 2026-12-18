@@ -58,7 +58,7 @@ function PracticeRun({ onTryAgain }: { onTryAgain: () => void }) {
   // toward your review schedule", so it must not submit a graded,
   // `completed: true` session (useLessonEngine's practice mode does the same).
   const walkthrough = useSkillWalkthrough(unitKey, skillKey, { practice: !isFirstAttempt });
-  const session = useExerciseSession<WalkthroughExerciseInstance, WalkthroughAnswerResult>(walkthrough.course);
+  const session = useExerciseSession<WalkthroughExerciseInstance, WalkthroughAnswerResult>(walkthrough.course, skillKey);
   const { confirmation } = session;
   // "Next Parsle" on the recap (issue #134): what the Journey offers now, as
   // on LessonPage. A run here never moves the cursor, so it's the cursor's

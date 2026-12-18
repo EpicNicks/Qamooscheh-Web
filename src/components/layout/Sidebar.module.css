@@ -16,6 +16,7 @@
   max-height: calc(100vh - var(--header-height, 0px));
   overflow-y: auto;
   background: var(--color-bg);
+  z-index: 5; /* over the Journey Basics vine, which runs off the left of the screen */
 }
 
 /* keep in sync with src/theme/breakpoints.ts */

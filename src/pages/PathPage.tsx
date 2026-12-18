@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useBootstrap } from "../hooks/useBootstrap";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import { useCoursePath } from "../hooks/useCourseContent";
 import { useJourneyTransition } from "../hooks/useJourneyTransition";
 import { findNextStandardTarget, findNextUnitEntryTarget, unitHeading } from "../domain/pathProgress";
+import { BasicsEntrance } from "../components/basics/BasicsEntrance";
+import { BasicsOffer } from "../components/basics/BasicsOffer";
 import { SkillRoad } from "../components/path/SkillRoad";
 import { PlacementTestNode } from "../components/path/PlacementTestNode";
 import { DailyGoalRing } from "../components/path/DailyGoalRing";
@@ -15,6 +17,7 @@ import { BookIcon } from "../components/common/icons";
 import { PathThemeProvider } from "../theme/PathThemeProvider";
 import { Spinner } from "../components/common/Spinner";
 import { ErrorBanner } from "../components/common/ErrorBanner";
+import { cameFromBasics, slidePage } from "../lib/slidePage";
 import { errorMessage } from "../lib/errors";
 import styles from "./CourseSection.module.css";
 
@@ -34,6 +37,7 @@ export function PathPage() {
   const nextUnitEntryTarget = findNextUnitEntryTarget(path);
 
   const pageRef = useRef<HTMLDivElement>(null);
+  const fromBasics = cameFromBasics(useLocation().state);
   const stickyHeaderRef = useRef<HTMLDivElement>(null);
   const goalRowRef = useRef<HTMLDivElement>(null);
 
@@ -74,8 +78,17 @@ export function PathPage() {
   // the top just clamps to showing from the top instead, for free.
   useEffect(() => {
     if (isLoading || isError || path.length === 0) return;
+    // Back along the vine: stay at the top, where it is, rather than jumping down to the current Parsle.
+    if (fromBasics) return;
     document.querySelector("[data-current-node]")?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [isLoading, isError, path]);
+  }, [isLoading, isError, path, fromBasics]);
+
+  const ready = !bootstrap.isLoading && !isLoading && !isError && path.length > 0;
+  useLayoutEffect(() => {
+    if (!ready || !fromBasics) return;
+    window.scrollTo(0, 0);
+    void slidePage(pageRef.current, 1, 0);
+  }, [ready, fromBasics]);
 
   if (bootstrap.isLoading || isLoading) return <Spinner label="Loading your course…" />;
   if (bootstrap.isError) return <ErrorBanner message={errorMessage(bootstrap.error, "Couldn't load your course.")} />;
@@ -94,7 +107,7 @@ export function PathPage() {
           <CourseUpdateBanner course={bootstrap.data.course} update={bootstrap.data.update} />
         )}
       </div>
-      {path.map((unit) => (
+      {path.map((unit, unitIndex) => (
         <section key={unit.unitKey} className={styles.section}>
           <h2 className={styles.title}>
             <span className={styles.titleText}>{unitHeading(unit)}</span>
@@ -112,6 +125,7 @@ export function PathPage() {
               <BookIcon size="1.25rem" />
             </Link>
           </h2>
+          {unitIndex === 0 && <BasicsEntrance pageRef={pageRef} />}
           {unit.unavailable ? (
             <p className={styles.unavailable}>Go online to open this unit</p>
           ) : (
@@ -124,6 +138,7 @@ export function PathPage() {
       ))}
       <JumpToCurrentButton containerRef={pageRef} watchKey={path} />
       <StowReminderModal path={path} />
+      <BasicsOffer path={path} pageRef={pageRef} />
     </PathThemeProvider>
   );
 }

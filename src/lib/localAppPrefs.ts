@@ -242,6 +242,8 @@ export interface LocalAppPrefs {
   remixContents: { lesson: RemixContents; saved: RemixContents };
   /** True once the learner has dismissed the one-time "change your username?" prompt (Friends page). Local, per user, like suppressSkipWarning. */
   usernamePromptDismissed: boolean;
+  /** "Don't ask again" on the Journey Basics offer made when a first-unit Parsle is quit partway (components/basics/BasicsOffer.tsx). Local, never synced. */
+  basicsOfferDismissed: boolean;
   /**
    * Whether the Stow reminder modal (components/path/StowReminderModal.tsx)
    * may come up on this device. Local, not a synced user_prefs column: the
@@ -310,6 +312,7 @@ const DEFAULTS: LocalAppPrefs = {
   smoulderingStreak: true,
   remixContents: { lesson: "all", saved: "flashcards_and_all" },
   usernamePromptDismissed: false,
+  basicsOfferDismissed: false,
   stowReminders: true,
   storyAutoscroll: true,
   displayPrefsPending: [],

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { loadLocalAppPrefs, saveLocalAppPrefs } from "../lib/localAppPrefs";
+import { quitLessonState } from "../lib/quitLesson";
 
 const DESTINATION = "/path";
 
@@ -24,10 +25,13 @@ export interface SkipConfirmation {
   cancelSkip: () => void;
 }
 
-export function useSkipConfirmation(): SkipConfirmation {
+/** `quitSkillKey`: the Parsle being left, told to the Journey, which may offer Journey Basics (components/basics/BasicsOffer.tsx). */
+export function useSkipConfirmation(quitSkillKey?: string | null): SkipConfirmation {
   const navigate = useNavigate();
   const { userId } = useAuth();
   const [isConfirming, setIsConfirming] = useState(false);
+
+  const leave = () => navigate(DESTINATION, quitSkillKey ? { state: quitLessonState(quitSkillKey) } : undefined);
 
   return {
     isConfirming,
@@ -38,7 +42,7 @@ export function useSkipConfirmation(): SkipConfirmation {
       // which by definition hasn't happened while a Skip button is still on
       // screen.
       if (userId && loadLocalAppPrefs(userId).suppressSkipWarning) {
-        navigate(DESTINATION);
+        leave();
         return;
       }
       setIsConfirming(true);
@@ -46,7 +50,7 @@ export function useSkipConfirmation(): SkipConfirmation {
 
     confirmSkip(dontAskAgain: boolean) {
       if (dontAskAgain && userId) saveLocalAppPrefs(userId, { suppressSkipWarning: true });
-      navigate(DESTINATION);
+      leave();
     },
 
     cancelSkip() {

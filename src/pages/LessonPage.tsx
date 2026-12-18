@@ -184,7 +184,7 @@ function LessonPageContent() {
     isRemixRoute ? sourceArtifact?.newLexemes : undefined,
     roughReady && themeRemixReady ? roughQuery.data : null,
   );
-  const session = useExerciseSession<LessonExerciseInstance, SubmitAnswerResult>(engine.course);
+  const session = useExerciseSession<LessonExerciseInstance, SubmitAnswerResult>(engine.course, isDeepDive ? null : engine.current?.skillKey);
   const { confirmation } = session;
 
   // Fill in the blank (issue #105): a cloze Repack never starts the engine's
