@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { PathSkill, PositionKey } from "../../domain/pathProgress";
-import { mainTagSymbol } from "../../domain/mainTag";
 import { usePathTheme } from "../../theme/PathThemeContext";
 import { useBootstrap } from "../../hooks/useBootstrap";
 import { useThemeIndex } from "../../hooks/useCourseContent";
@@ -10,15 +9,16 @@ import { DeepDiveChooserModal } from "./DeepDiveChooserModal";
 import { StowFlow } from "./StowFlow";
 import { StowedMark } from "./StowedMark";
 import { useSkillActions } from "./useSkillActions";
+import { LeafLabel, TitlePlate, type PlateTone } from "./parsley/TitlePlate";
 import { sideSkillRoute } from "../../domain/skillRoute";
 import styles from "./SkillNode.module.css";
 
 /**
- * `"node"` is the square card the road places absolutely; `"row"` is the
- * same skill rendered as a full-width line for SkillList. One component with
- * two layouts rather than two components, so the status styling (locked /
- * unlocked / current) can't drift between them. `"story"` is the round node a
- * story hangs off the road with, for the same reason.
+ * `"node"` is a lesson on the road: its title on a plate over the parsley
+ * leaf SkillRoad draws under it. `"story"` is the same for a story or
+ * listening lesson off the road. `"row"` is the skill rendered as a
+ * full-width card for SkillList. One component with all three, so the
+ * status handling (locked / unlocked / current) can't drift between them.
  */
 export type SkillNodeLayout = "node" | "row" | "story";
 
@@ -27,13 +27,15 @@ interface SkillNodeProps {
   layout?: SkillNodeLayout;
   /** The checkpoint target for "test out of this lesson" — only ever relevant to the one node that's actually "current" (see PathPage). Absent/null for SkillList, which never renders a "current" standard skill. */
   nextSkipTarget?: PositionKey | null;
-  /** Set only for a fork's alternates: colours the border blue while still to do (a finished one keeps the default border). */
+  /** Set only for a fork's alternates: a finished one gets a blue check. */
   markCompleted?: boolean;
   /** The other alternates at a fork's position, so a passed-over one is told apart from a lesson tested out of. */
   siblings?: readonly PathSkill[];
+  /** On the road: whether the leaf under it has finished opening, so the title sits on its palm. */
+  leafOpen?: boolean;
 }
 
-export function SkillNode({ skill, layout = "node", nextSkipTarget = null, markCompleted = false, siblings = [] }: SkillNodeProps) {
+export function SkillNode({ skill, layout = "node", nextSkipTarget = null, markCompleted = false, siblings = [], leafOpen = false }: SkillNodeProps) {
   const navigate = useNavigate();
   const theme = usePathTheme();
   // A story on the road is gated by what it follows, not just by its unit.
@@ -74,39 +76,52 @@ export function SkillNode({ skill, layout = "node", nextSkipTarget = null, markC
     setPopoverOpen(true);
   }
 
-  // A fork alternate still to do reads blue (its connector does too, in SkillRoad); locked ones stay grey.
-  // A story still to do reads the same way.
-  const openBranch = (markCompleted || layout === "story") && !skill.completed && !locked;
-  const classes = [
-    styles.node,
-    styles[status],
-    layout === "row" && styles.row,
-    layout === "story" && styles.story,
-    openBranch && styles.openBranch,
-    skill.stowed && styles.stowed,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const icon = theme.icons[skill.category];
-  // Shown on a phone only (SkillNode.module.css), alongside the title.
-  const tagSymbol = layout === "node" ? mainTagSymbol(skill.themes, theme.tagSymbols, themeIndex.data) : null;
   const label =
     layout === "story"
-      ? `${skill.category === "listening" ? "Listening" : "Story"}: ${skill.title}${skill.completed ? ", done" : locked ? ", locked" : ""}`
-      : skill.stowed
-        ? `${skill.title}, stowed`
-        : undefined;
+      ? `${skill.category === "listening" ? "Listening lesson" : "Story"}: ${skill.title}${skill.completed ? ", done" : locked ? ", locked" : ""}`
+      : layout === "node"
+        ? `${skill.title}, ${skill.stowed ? "stowed" : status === "locked" ? "locked" : status === "current" ? "current Parsle" : "completed"}${markCompleted && skill.completed && status !== "unlocked" ? ", completed" : ""}`
+        : skill.stowed
+          ? `${skill.title}, stowed`
+          : undefined;
+
+  let button;
+  if (layout === "row") {
+    const classes = [styles.node, styles[status], styles.row, skill.stowed && styles.stowed].filter(Boolean).join(" ");
+    const icon = theme.icons[skill.category];
+    button = (
+      <button ref={buttonRef} type="button" className={classes} disabled={locked} onClick={handleClick} title={skill.title} aria-label={label}>
+        {icon != null && <span className={styles.icon}>{icon}</span>}
+        <span className={styles.title}>{skill.title}</span>
+        {skill.stowed && <StowedMark />}
+      </button>
+    );
+  } else {
+    // No icons or tag symbols on the parsley road: the leaf carries the title alone, as on Android.
+    const tone: PlateTone =
+      locked || skill.stowed ? "muted" : layout === "story" ? (skill.completed ? "text" : "current") : status === "current" ? "current" : "text";
+    // A finished story, or a finished alternate of a fork (blue, like the one still open beside it).
+    const check = layout === "story" ? (skill.completed ? "primary" : undefined) : markCompleted && skill.completed ? "current" : undefined;
+    button = (
+      <button
+        ref={buttonRef}
+        type="button"
+        className={[styles.leafNode, layout === "story" && styles.storyLeaf].filter(Boolean).join(" ")}
+        disabled={locked}
+        onClick={handleClick}
+        title={skill.title}
+        aria-label={label}
+      >
+        <LeafLabel open={leafOpen}>
+          <TitlePlate text={skill.title} tone={tone} check={check} />
+        </LeafLabel>
+      </button>
+    );
+  }
 
   return (
     <>
-      <button ref={buttonRef} type="button" className={classes} disabled={locked} onClick={handleClick} title={skill.title} aria-label={label}>
-        {layout === "node" && <span className={styles.fold} aria-hidden="true" />}
-        {icon != null && <span className={styles.icon}>{icon}</span>}
-        {tagSymbol != null && <span className={styles.tagSymbol} aria-hidden="true">{tagSymbol}</span>}
-        <span className={styles.title}>{skill.title}</span>
-        {layout === "story" && skill.completed && <span className={styles.done} aria-hidden="true">✓</span>}
-        {skill.stowed && <StowedMark />}
-      </button>
+      {button}
       {popoverOpen && (
         <LessonStartPopover
           anchorRef={buttonRef}

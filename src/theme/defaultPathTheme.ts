@@ -21,13 +21,6 @@ export interface PathTheme {
   /** What each skill category's node shows. Previously a hardcoded map inside SkillNode. `null` shows no icon, leaving the card to its title. */
   icons: Record<SkillCategory, ReactNode>;
   /**
-   * A symbol per tag id (themes.json), shown with a lesson tile's title on a
-   * phone for the lesson's main tag. A tag missing here borrows its nearest
-   * ancestor's (domain/mainTag.ts), so covering the roots is enough; a tag
-   * with no symbol anywhere up its chain just shows none.
-   */
-  tagSymbols: Record<string, string>;
-  /**
    * An optional decorative layer painted behind the road — where a
    * culture-specific skin would put its accent artwork (a Persian tile
    * pattern, a Japanese wave motif). Undefined means none, which is the
@@ -42,45 +35,38 @@ export interface PathTheme {
 }
 
 /**
- * Tuned to SkillNode's 100px square card (--skill-node-width, defaultPathTheme.module.css)
- * inside a 320-unit logical width: `branchSpread` is small enough that no
- * node's centre comes within 50 logical units of either edge, so
- * computeRoadLayout's clamp never actually has to fire for this theme.
+ * Android's DefaultPathTheme: parsley leaves half as large again as the old
+ * tiles, a 150px node (--skill-node-width, defaultPathTheme.module.css) in a
+ * 320-unit logical width, 1.2 times as tall as it is wide. Rows are as much
+ * taller, so the vines between them keep their length.
  *
- * `mobileLayout` lowers `rowHeight` (more of the road fits above the fold on
- * a phone) and `nodeHalfWidth` to match the phone's 84px tile
- * (--skill-node-width in the module's @media block) — `logicalWidth` is a
- * coordinate space, not a size, so changing it alone would change nothing
- * visually; only the RATIOS `branchSpread/logicalWidth` and
- * `nodeHalfWidth/logicalWidth` matter. `branchSpread`/`nodeHalfWidth`
- * are restated (not omitted) so a future skin can't lose them by forgetting
- * `mobileLayout` inherits nothing from `layout`.
+ * `mobileLayout` shortens rows so more of the road fits on a phone and
+ * shrinks the node to 126px (nodeHalfWidth 63). `logicalWidth` is a
+ * coordinate space, not a size: only the RATIOS `branchSpread/logicalWidth`
+ * and `nodeHalfWidth/logicalWidth` matter. Everything is restated (not
+ * omitted) so a skin can't lose a value by forgetting `mobileLayout`
+ * inherits nothing from `layout`.
  */
 export const defaultPathTheme: PathTheme = {
   id: "default",
   className: styles.theme,
   layout: {
-    rowHeight: 190,
-    spurRowHeight: 130,
+    rowHeight: 265,
+    spurRowHeight: 190,
     branchSpread: 110,
     logicalWidth: 320,
-    nodeHalfWidth: 50,
-    // Story nodes are 84px round (--story-node-width): 42 either side of a
-    // lane 110 units out, which on a 720px column clears a 100px lesson tile
-    // by a wide margin and stays inside the edge.
+    nodeHalfWidth: 75,
     storyOffset: 110,
-    storyHalfWidth: 42,
+    storyHalfWidth: 75,
   },
-  // On a phone the lesson tile is 84px (--skill-node-width) and the story
-  // node 72px, so the horizontal branch stays visible between them.
   mobileLayout: {
-    rowHeight: 150,
-    spurRowHeight: 108,
+    rowHeight: 230,
+    spurRowHeight: 158,
     branchSpread: 108,
     logicalWidth: 320,
-    nodeHalfWidth: 42,
+    nodeHalfWidth: 63,
     storyOffset: 110,
-    storyHalfWidth: 36,
+    storyHalfWidth: 63,
   },
   icons: {
     // No bullet: an ordinary lesson is the default, so its card is just its title.
@@ -89,56 +75,6 @@ export const defaultPathTheme: PathTheme = {
     conversation: "💬",
     song: "🎵",
     listening: "🎧",
-  },
-  tagSymbols: {
-    // Roots of the tag tree (ThemeTaxonomy.cs) first — they are every other tag's fallback.
-    Grammar: "✍️",
-    Time: "⏰",
-    People: "👥",
-    Places: "📍",
-    Life: "🌿",
-    Greetings: "👋",
-    Numbers: "🔢",
-    // Grammar
-    Questions: "❓",
-    Tenses: "🕰️",
-    PastTense: "⏪",
-    PresentTense: "▶️",
-    FutureTense: "⏩",
-    Possession: "🤝",
-    Demonstratives: "👉",
-    Modals: "💭",
-    // Time
-    Clock: "🕒",
-    Calendar: "📅",
-    Routine: "🔁",
-    // People
-    Family: "👪",
-    Personality: "🙂",
-    Feelings: "💗",
-    Romance: "💞",
-    Work: "💼",
-    // Places
-    Home: "🏠",
-    Directions: "🧭",
-    Travel: "✈️",
-    Government: "🏛️",
-    // Life
-    Food: "🍽️",
-    Restaurant: "🍴",
-    Cooking: "🍳",
-    Health: "🩺",
-    Clothing: "👕",
-    Shopping: "🛍️",
-    Colors: "🎨",
-    Weather: "⛅",
-    Hobbies: "🎯",
-    Leisure: "🎲",
-    Culture: "🎭",
-    Holidays: "🎉",
-    Communication: "💬",
-    Nature: "🌳",
-    Animals: "🐾",
   },
   // No motif: the default theme is deliberately neutral, and "none" is a
   // supported answer rather than a gap waiting for placeholder artwork.

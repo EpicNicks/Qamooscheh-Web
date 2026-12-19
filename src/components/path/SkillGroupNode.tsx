@@ -1,32 +1,28 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { mainTagSymbol } from "../../domain/mainTag";
 import { positionBranches, type PathPosition, type PositionKey } from "../../domain/pathProgress";
-import { usePathTheme } from "../../theme/PathThemeContext";
 import { useBootstrap } from "../../hooks/useBootstrap";
 import { useThemeIndex } from "../../hooks/useCourseContent";
 import { SkillGroupModal } from "./SkillGroupModal";
 import { DeepDiveChooserModal } from "./DeepDiveChooserModal";
 import { StowFlow } from "./StowFlow";
-import { StowedMark } from "./StowedMark";
 import { skillStartRoute } from "../../domain/skillRoute";
+import { LeafLabel, TitlePlate } from "./parsley/TitlePlate";
 import nodeStyles from "./SkillNode.module.css";
 import styles from "./SkillGroupNode.module.css";
 
 /**
- * The mobile stand-in for a forked standard position: one card instead of N,
- * opening SkillGroupModal to let the learner pick an alternate. Only ever
+ * The mobile stand-in for a forked standard position: one leaf instead of N,
+ * with a count badge on its plate, opening SkillGroupModal to let the learner pick an alternate. Only ever
  * rendered for a `positions[i].skills.length > 1` position — which, since a
  * fork only ever comes from `standardPositions` (pathProgress.ts), means
  * every skill inside is guaranteed `category === "standard"`; this never
  * needs SkillNode's `/story/...` branch.
  *
- * Imports SkillNode.module.css for the status classes (locked/unlocked/
- * current) rather than restating them, so the two node kinds can't drift in
- * colouring the way SkillNode's own `row`/`node` layouts don't.
+ * Shares SkillNode's leaf node, so the two node kinds can't drift apart. It
+ * grows one vine, once any of its lessons is done (domain/roadVines.ts).
  */
-export function SkillGroupNode({ position, nextSkipTarget }: { position: PathPosition; nextSkipTarget: PositionKey | null }) {
-  const theme = usePathTheme();
+export function SkillGroupNode({ position, nextSkipTarget, leafOpen = false }: { position: PathPosition; nextSkipTarget: PositionKey | null; leafOpen?: boolean }) {
   const locked = position.status === "locked";
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -37,36 +33,28 @@ export function SkillGroupNode({ position, nextSkipTarget }: { position: PathPos
   const themeIndex = useThemeIndex(bootstrap.data?.course ?? null);
   const branches = positionBranches(position);
   const titles = position.skills.map((s) => s.title);
-  // Only when every alternate agrees: one lesson's tag must not stand for the whole group.
-  const symbols = position.skills.map((s) => mainTagSymbol(s.themes, theme.tagSymbols, themeIndex.data));
-  const tagSymbol = symbols.every((sym) => sym === symbols[0]) ? symbols[0] : null;
 
   return (
     <>
-      <span className={styles.deck}>
-        <button
-          ref={buttonRef}
-          type="button"
-          className={[nodeStyles.node, nodeStyles[position.status]].join(" ")}
-          disabled={locked}
-          onClick={() => setModalOpen(true)}
-          aria-haspopup="dialog"
-          aria-label={`${position.skills.length} Parsle choices${branches ? `, ${branches.done} of ${branches.total} done` : ""}: ${titles.join(", ")}`}
-          title={titles.join(" · ")}
-        >
-          <span className={nodeStyles.fold} aria-hidden="true" />
-          {theme.icons.standard != null && <span className={nodeStyles.icon}>{theme.icons.standard}</span>}
-          {tagSymbol != null && <span className={nodeStyles.tagSymbol} aria-hidden="true">{tagSymbol}</span>}
-          <span className={nodeStyles.title}>{position.skills.length} Parsles</span>
-          {position.skills.some((s) => s.stowed) && <StowedMark />}
-          <span className={styles.countPill}>{position.skills.length}</span>
-          {branches && branches.done > 0 && (
-            <span className={styles.doneCount} aria-hidden="true">
-              {branches.done}/{branches.total} done
-            </span>
-          )}
-        </button>
-      </span>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={nodeStyles.leafNode}
+        disabled={locked}
+        onClick={() => setModalOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={`${position.skills.length} Parsle choices${branches && branches.done > 0 ? `, ${branches.done} of ${branches.total} done` : ""}: ${titles.join(", ")}`}
+        title={titles.join(" · ")}
+      >
+        <LeafLabel open={leafOpen}>
+          <TitlePlate
+            text={`${position.skills.length} Parsles`}
+            tone={locked ? "muted" : position.status === "current" ? "current" : "text"}
+            check={branches && branches.done === branches.total ? "primary" : undefined}
+            badge={<span className={styles.countPill}>{position.skills.length}</span>}
+          />
+        </LeafLabel>
+      </button>
       {modalOpen && (
         <SkillGroupModal
           skills={position.skills}

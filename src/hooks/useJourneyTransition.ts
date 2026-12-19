@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { diffPathProgress, type PathUnit } from "../domain/pathProgress";
 import {
   clearPendingCompletion,
@@ -7,22 +7,23 @@ import {
   takePendingCompletion,
 } from "../lib/journeyTransition";
 import {
-  domJourneyAnimator,
+  roadJourneyAnimator,
   type JourneyAnimator,
 } from "../lib/journeyAnimator";
 
 /**
  * Plays the completion animation once when the Journey's path changes after a
  * graded pass (see lib/journeyTransition.ts). `path` must be the settled path:
- * pass an empty one while loading.
+ * pass an empty one while loading. A layout effect, so the new vines and
+ * leaves are held back before the road first paints them grown.
  */
 export function useJourneyTransition(
   path: PathUnit[],
-  animator: JourneyAnimator = domJourneyAnimator,
+  animator: JourneyAnimator = roadJourneyAnimator,
 ) {
   const playing = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (path.length === 0) return;
     const before = lastShownPath();
     const keys = takePendingCompletion();
@@ -53,14 +54,16 @@ export function useJourneyTransition(
     rememberShownPath(path);
     clearPendingCompletion();
     playing.current = true;
+    animator.hold(transition);
     void (async () => {
       try {
-        // Wait a frame so the road has rendered the new state the animation draws over.
+        // Wait a frame so the road has drawn the held state the animation grows out of.
         await new Promise((resolve) => requestAnimationFrame(resolve));
-        await animator.drawEdges(transition.edges);
-        if (transition.unlockedSkillKeys.length > 0)
-          await animator.playUnlock(transition.unlockedSkillKeys);
+        // Every new vine at once, the side vines to newly reached stories with them (journey-transition-all-at-once).
+        await animator.drawEdges(transition.edges, transition.openedStoryKeys);
+        await animator.playUnlock([...transition.unlockedSkillKeys, ...transition.openedStoryKeys]);
       } finally {
+        animator.release();
         playing.current = false;
       }
     })();

@@ -1,0 +1,92 @@
+/* Sized by its node: --leaf-node-width and --leaf-node-height are set on the node that holds it. */
+.plateBox {
+  position: relative;
+  display: inline-block;
+  max-width: var(--leaf-node-width, 150px);
+}
+
+.plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  text-align: center;
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  /* A lesson title is authored content: one long word must not spill past the plate. */
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.current {
+  color: var(--color-current);
+}
+
+.text {
+  color: var(--color-text);
+}
+
+.subtitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.check {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--color-primary-contrast);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.check_primary {
+  background: var(--color-primary);
+}
+
+.check_current {
+  background: var(--color-current);
+}
+
+.label {
+  display: inline-block;
+  transition: transform 600ms ease;
+}
+
+/* On the open leaf's palm: 20% of the node's height above its centre. */
+.raised {
+  transform: translateY(calc(-0.2 * var(--leaf-node-height, 180px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label {
+    transition: none;
+  }
+}

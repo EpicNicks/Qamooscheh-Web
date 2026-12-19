@@ -440,7 +440,7 @@ describe("diffPathProgress", () => {
 
   it("draws the edge out of a finished lesson and unlocks the next", () => {
     const t = diffPathProgress(at("a1", "u1", []), at("b1", "u1", ["a1"]), "a1");
-    expect(t).toEqual({ completedSkillKey: "a1", edges: [{ from: "a1", to: "b1" }, { from: "a1", to: "b2" }], unlockedSkillKeys: ["b1", "b2"] });
+    expect(t).toEqual({ completedSkillKey: "a1", edges: [{ from: "a1", to: "b1" }, { from: "a1", to: "b2" }], unlockedSkillKeys: ["b1", "b2"], openedStoryKeys: [] });
   });
 
   it("runs a fork's edge from the completed alternate only", () => {
@@ -451,7 +451,7 @@ describe("diffPathProgress", () => {
 
   it("crosses a unit boundary with an unlock and no edge", () => {
     const t = diffPathProgress(at("c1", "u1", ["a1", "b1"]), at("d1", "u2", ["a1", "b1", "c1"]), "c1");
-    expect(t).toEqual({ completedSkillKey: "c1", edges: [], unlockedSkillKeys: ["d1"] });
+    expect(t).toEqual({ completedSkillKey: "c1", edges: [], unlockedSkillKeys: ["d1"], openedStoryKeys: ["s1"] });
   });
 
   it("is null for a passed-over alternate, a replay and a story", () => {
