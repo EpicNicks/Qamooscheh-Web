@@ -34,7 +34,7 @@ export interface PathSkillInput {
   category: SkillCategory;
   /** The narrative this skill is a chapter of, if any — only meaningful on story/conversation/song skills. */
   arc?: string;
-  /** The lesson's tags as authored; the first is its main tag (see mainTag.ts). */
+  /** The lesson's tags as authored; the first is its main tag. */
   themes?: string[];
   /**
    * Non-standard skills only: the index in `standardPositions` of the last
@@ -421,6 +421,8 @@ export interface JourneyTransition {
   edges: { from: string; to: string }[];
   /** Every skill at the position that just became current (a fork has several); the next unit's first position on a boundary. Empty when there is none. */
   unlockedSkillKeys: string[];
+  /** The stories and listening lessons the road just reached: their side vines grow along with `edges`. */
+  openedStoryKeys: string[];
 }
 
 /**
@@ -459,5 +461,12 @@ export function diffPathProgress(before: PathUnit[], after: PathUnit[], complete
     const pos = after[u].standardPositions.find((p, i) => p.status === "current" && status(before, u, i) !== "current");
     if (pos) unlockedSkillKeys = pos.skills.map((s) => s.skillKey);
   }
-  return { completedSkillKey, edges, unlockedSkillKeys };
+  const lockedBefore = new Set(
+    before.flatMap((u) => u.otherSkills).filter((s) => s.roadStatus === "locked").map((s) => s.skillKey),
+  );
+  const openedStoryKeys = after
+    .flatMap((u) => u.otherSkills)
+    .filter((s) => s.roadStatus !== "locked" && lockedBefore.has(s.skillKey))
+    .map((s) => s.skillKey);
+  return { completedSkillKey, edges, unlockedSkillKeys, openedStoryKeys };
 }

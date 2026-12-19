@@ -1,76 +1,27 @@
 /* --- The entrance on the Journey --- */
 
+/* Sized by BasicsEntrance from the leaf; this is the room it takes before that is measured. */
 .entrance {
   position: relative;
-  height: 112px;
+  min-height: 112px;
 }
 
 /*
- * Drawn from far off the left of the column to the road's centre line, and
- * down behind the first node there. Overflow to the left never adds a scrollbar.
+ * The leaf and its two vines: one off the left of the screen (under the
+ * sidebar, Sidebar.module.css), one down behind the road's first node, which
+ * paints over it. Overflow to the left never adds a scrollbar.
  */
-.vine {
+.entranceArt {
   position: absolute;
-  left: -50vw;
-  top: 0;
-  width: calc(50vw + 50%);
-  height: calc(100% + 72px);
+  inset: 0;
+  z-index: 1;
   overflow: visible;
   pointer-events: none;
 }
 
-.vine path,
-.trail::before {
-  stroke: color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
-}
-
-.vine path {
-  fill: none;
-  stroke-width: 5px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
 .entranceNode {
   position: absolute;
-  left: 0;
-  top: 12px;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  max-width: 62%;
-  padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-primary);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.entranceNode:hover,
-.entranceNode:focus-visible {
-  background: var(--color-success-bg);
-}
-
-.entranceGlyph {
-  font-family: var(--font-script-fa);
-  font-size: 1.5rem;
-  color: var(--color-primary-hover);
-  white-space: nowrap;
-}
-
-.entranceTitle {
-  display: block;
-  font-weight: 700;
-}
-
-.entranceHint {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
 }
 
 /* --- The list of lessons --- */

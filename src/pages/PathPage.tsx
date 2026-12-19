@@ -15,6 +15,7 @@ import { CourseUpdateBanner } from "../components/course/CourseUpdateBanner";
 import { StowReminderModal } from "../components/path/StowReminderModal";
 import { BookIcon } from "../components/common/icons";
 import { PathThemeProvider } from "../theme/PathThemeProvider";
+import { ParsleyProvider } from "../components/path/parsley/Parsley";
 import { Spinner } from "../components/common/Spinner";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { cameFromBasics, slidePage } from "../lib/slidePage";
@@ -98,6 +99,7 @@ export function PathPage() {
   // where a culture-specific skin would be swapped in is visible in the tree.
   return (
     <PathThemeProvider containerRef={pageRef}>
+      <ParsleyProvider>
       <div ref={stickyHeaderRef} className={styles.stickyHeader}>
         <div ref={goalRowRef} className={styles.headerRow}>
           {/* On mobile the ring sits in the app header instead (AppShell). */}
@@ -125,7 +127,7 @@ export function PathPage() {
               <BookIcon size="1.25rem" />
             </Link>
           </h2>
-          {unitIndex === 0 && <BasicsEntrance pageRef={pageRef} />}
+          {unitIndex === 0 && <BasicsEntrance pageRef={pageRef} unit={unit} />}
           {unit.unavailable ? (
             <p className={styles.unavailable}>Go online to open this unit</p>
           ) : (
@@ -139,6 +141,7 @@ export function PathPage() {
       <JumpToCurrentButton containerRef={pageRef} watchKey={path} />
       <StowReminderModal path={path} />
       <BasicsOffer path={path} pageRef={pageRef} />
+      </ParsleyProvider>
     </PathThemeProvider>
   );
 }
