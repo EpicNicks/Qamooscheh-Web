@@ -1,7 +1,8 @@
-/* A card pinned to the bottom corner rather than a centred overlay: the
-   download choices never block the app (ledger:
-   course-offline-download-choice), so there's no backdrop and the page
-   underneath stays usable. Above the mobile tab bar when there is one. */
+/* Two layouts. The first-open choices (and Settings → Downloads) are a
+   larger card centred over a backdrop that blocks the app until answered
+   (Qamooscheh-Web#172: the corner card was easy to miss). The mobile-data
+   update question stays a corner card that leaves the page usable, above the
+   mobile tab bar when there is one. */
 .card {
   position: fixed;
   right: var(--space-3);
@@ -19,6 +20,46 @@
   background: var(--color-bg);
   color: var(--color-text);
   box-shadow: 0 8px 32px rgb(0 0 0 / 18%);
+}
+
+.backdrop {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: rgb(0 0 0 / 50%);
+}
+
+.card.blocking {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  gap: var(--space-4);
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 2 * var(--space-3));
+  padding: var(--space-5);
+  font-size: 1.05rem;
+}
+
+.card:focus {
+  outline: none;
+}
+
+.blocking .title {
+  font-size: 1.5rem;
+}
+
+.blocking .choice {
+  padding: var(--space-3) var(--space-4);
+}
+
+.blocking .label {
+  font-size: 1.1rem;
 }
 
 .close {

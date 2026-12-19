@@ -9,8 +9,8 @@ import styles from "./DownloadChoiceModals.module.css";
 
 // The two download choice modals (ledger: course-offline-download-choice).
 // Wording is the owner's, exact. Choosing saves at once and the download
-// starts in the background (hooks/useOfflineDownloads.ts); "Not now" or the X
-// saves nothing.
+// starts in the background (hooks/useOfflineDownloads.ts); "Not now", the X or
+// Escape saves nothing. Both block the app until answered.
 
 const WINDOW_SUBTEXT = "updates as you complete units, removing old course data from device";
 
@@ -24,22 +24,71 @@ interface CardProps {
   title: string;
   titleId: string;
   onClose: () => void;
+  /**
+   * Centred over a backdrop that blocks the app until it is answered (the
+   * first-open choices, Qamooscheh-Web#172). Otherwise a corner card that
+   * leaves the app usable (the mobile-data update question).
+   */
+  blocking?: boolean;
   children: ReactNode;
 }
 
-/** A non-blocking card: no backdrop, no focus trap, so the app stays usable while it is up. Escape closes it. */
-function DownloadCard({ title, titleId, onClose, children }: CardProps) {
+const FOCUSABLE = "button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex='-1'])";
+
+/** Escape closes it. A blocking one takes focus, keeps Tab inside and makes the page underneath inert. */
+function DownloadCard({ title, titleId, onClose, blocking = false, children }: CardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!blocking) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const card = cardRef.current;
+    (card?.querySelector<HTMLElement>(`.${styles.choice}:not(:disabled)`) ?? card)?.focus();
+    const root = document.getElementById("root");
+    root?.setAttribute("inert", "");
+    return () => {
+      root?.removeAttribute("inert");
+      previous?.focus?.();
+    };
+  }, [blocking]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && cardRef.current?.contains(document.activeElement)) onClose();
+      const card = cardRef.current;
+      if (!card) return;
+      if (event.key === "Escape" && (blocking || card.contains(document.activeElement))) {
+        onClose();
+        return;
+      }
+      if (!blocking || event.key !== "Tab") return;
+      const focusable = Array.from(card.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!card.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, blocking]);
 
-  return createPortal(
-    <div ref={cardRef} className={styles.card} role="dialog" aria-modal="false" aria-labelledby={titleId}>
+  const card = (
+    <div
+      ref={cardRef}
+      className={blocking ? `${styles.card} ${styles.blocking}` : styles.card}
+      role="dialog"
+      aria-modal={blocking}
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
       <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
         <CloseIcon />
       </button>
@@ -47,9 +96,11 @@ function DownloadCard({ title, titleId, onClose, children }: CardProps) {
         {title}
       </h2>
       {children}
-    </div>,
-    document.body,
+    </div>
   );
+
+  // The backdrop deliberately has no click handler: the choice is made with a button, not by a stray tap.
+  return createPortal(blocking ? <div className={styles.backdrop}>{card}</div> : card, document.body);
 }
 
 /** What a choice's size reads as: blank when there's no figure, "Downloaded" when nothing is left to fetch. */
@@ -106,7 +157,7 @@ export function ContentDownloadModal({ course, currentUnitKey, onChosen, onDismi
   const [choice, update] = useOfflineDownloadChoice(course.code);
   const sizes = useDownloadSizes(course, currentUnitKey);
   return (
-    <DownloadCard title="Download Course Content?" titleId="download-content-title" onClose={onDismiss}>
+    <DownloadCard title="Download Course Content?" titleId="download-content-title" onClose={onDismiss} blocking>
       <p className={styles.body}>
         Downloading course content will allow you to do lessons offline but will take up some additional storage space on your device
       </p>
@@ -141,7 +192,7 @@ export function AudioDownloadModal({ course, currentUnitKey, onChosen, onDismiss
   const toggle = (id: string, on: boolean) => setPicked(on ? [...ticked, id] : ticked.filter((voice) => voice !== id));
 
   return (
-    <DownloadCard title="Download Course Audio?" titleId="download-audio-title" onClose={onDismiss}>
+    <DownloadCard title="Download Course Audio?" titleId="download-audio-title" onClose={onDismiss} blocking>
       <p className={styles.body}>Listening lessons require course audio</p>
       {voices.length > 0 && (
         <fieldset className={styles.voices}>

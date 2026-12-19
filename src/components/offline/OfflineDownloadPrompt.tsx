@@ -12,7 +12,8 @@ const NONE_PROMPTED: string[] = [];
  * Runs the background downloads, and asks the download choices the first
  * time a course is opened on this device: the content modal, then the audio
  * one. Each comes up once per course here; a dismissed one saves nothing and
- * stays reachable from Settings → Downloads. Neither blocks the app. Also
+ * stays reachable from Settings → Downloads. Both block the app until
+ * answered ("Not now", the X or Escape count as an answer). Also
  * asks before a new version downloads over mobile data. Not shown during a
  * lesson (`hidden`).
  */
